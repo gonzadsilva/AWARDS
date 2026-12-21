@@ -1,0 +1,66 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import { DataProvider } from './context/DataContext';
+import { VotesProvider } from './context/VotesContext';
+import PublicLayout from './components/layout/PublicLayout';
+import Home from './pages/Home';
+import CategoryPage from './pages/CategoryPage';
+import NotFound from './pages/NotFound';
+import Spinner from './components/ui/Spinner';
+
+// El panel se carga aparte: los visitantes nunca descargan su código.
+const AdminApp = lazy(() => import('./admin/AdminApp'));
+
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const el = document.getElementById(hash.slice(1));
+      if (el) {
+        // Espera a que se pinte la sección.
+        requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        return;
+      }
+    }
+    window.scrollTo({ top: 0 });
+  }, [pathname, hash]);
+  return null;
+}
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ScrollManager />
+      <Routes>
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense
+              fallback={
+                <div className="grid min-h-dvh place-items-center">
+                  <Spinner label="Cargando panel…" />
+                </div>
+              }
+            >
+              <AdminApp />
+            </Suspense>
+          }
+        />
+        <Route
+          element={
+            <DataProvider>
+              <VotesProvider>
+                <PublicLayout />
+              </VotesProvider>
+            </DataProvider>
+          }
+        >
+          <Route index element={<Home />} />
+          <Route path="categoria/:slug" element={<CategoryPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </MotionConfig>
+  );
+}

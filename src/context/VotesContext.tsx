@@ -1,0 +1,110 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { supabase } from '../lib/supabase';
+import { getVoterToken } from '../lib/voter';
+import type { VoteStatus } from '../lib/types';
+
+type CastResult = VoteStatus | 'not_configured' | 'network_error';
+
+interface VotesState {
+  /** category_id -> nominee_id votado por ESTE visitante (solo su propio voto). */
+  myVotes: Map<string, string>;
+  ready: boolean;
+  castVote: (categoryId: string, nomineeId: string) => Promise<CastResult>;
+}
+
+const VotesContext = createContext<VotesState | null>(null);
+const CACHE_KEY = 'lkq_my_votes';
+
+function readCache(): Map<string, string> {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) return new Map(Object.entries(JSON.parse(raw) as Record<string, string>));
+  } catch {
+    /* ignore */
+  }
+  return new Map();
+}
+
+function writeCache(m: Map<string, string>) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(m)));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function VotesProvider({ children }: { children: ReactNode }) {
+  const [myVotes, setMyVotes] = useState<Map<string, string>>(() => readCache());
+  const [ready, setReady] = useState(!supabase);
+  const inFlight = useRef(false);
+
+  // La fuente de verdad es el servidor: sincronizamos al cargar.
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.rpc('get_my_votes', { p_voter_token: getVoterToken() });
+      if (cancelled) return;
+      if (!error && Array.isArray(data)) {
+        const m = new Map<string, string>();
+        for (const r of data as Array<{ category_id: string; nominee_id: string }>) m.set(r.category_id, r.nominee_id);
+        setMyVotes(m);
+        writeCache(m);
+      }
+      setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const castVote = useCallback(async (categoryId: string, nomineeId: string): Promise<CastResult> => {
+    if (!supabase) return 'not_configured';
+    if (inFlight.current) return 'rate_limited';
+    inFlight.current = true;
+    try {
+      const { data, error } = await supabase.rpc('cast_vote', {
+        p_category_id: categoryId,
+        p_nominee_id: nomineeId,
+        p_voter_token: getVoterToken(),
+      });
+      if (error) {
+        console.error(error);
+        return 'network_error';
+      }
+      const status = data as VoteStatus;
+      if (status === 'ok') {
+        setMyVotes((prev) => {
+          const m = new Map(prev);
+          m.set(categoryId, nomineeId);
+          writeCache(m);
+          return m;
+        });
+      } else if (status === 'already_voted') {
+        // Re-sincronizamos para mostrar el voto real registrado.
+        const { data: mine } = await supabase.rpc('get_my_votes', { p_voter_token: getVoterToken() });
+        if (Array.isArray(mine)) {
+          const m = new Map<string, string>();
+          for (const r of mine as Array<{ category_id: string; nominee_id: string }>) m.set(r.category_id, r.nominee_id);
+          setMyVotes(m);
+          writeCache(m);
+        }
+      }
+      return status;
+    } catch (e) {
+      console.error(e);
+      return 'network_error';
+    } finally {
+      inFlight.current = false;
+    }
+  }, []);
+
+  const value = useMemo(() => ({ myVotes, ready, castVote }), [myVotes, ready, castVote]);
+  return <VotesContext.Provider value={value}>{children}</VotesContext.Provider>;
+}
+
+export function useVotes() {
+  const ctx = useContext(VotesContext);
+  if (!ctx) throw new Error('useVotes debe usarse dentro de <VotesProvider>');
+  return ctx;
+}
