@@ -5,9 +5,11 @@ import { DemoBadge } from './ui/Bits';
 import VideoPlayer from './VideoPlayer';
 import type { Category, Nominee } from '../lib/types';
 
-export type VoteUiState = 'open' | 'closed' | 'voted-this' | 'voted-other' | 'preview' | 'loading';
+export type VoteUiState = 'open' | 'closed' | 'voted-this' | 'voted-other' | 'preview' | 'loading' | 'not-votable';
 
 function VoteButton({ state, onVote }: { state: VoteUiState; onVote: () => void }) {
+  // Categorías de comunidad/estadísticas: no se votan, no se muestra botón.
+  if (state === 'not-votable') return null;
   if (state === 'voted-this')
     return (
       <div className="btn w-full cursor-default border border-neon bg-neon/15 text-neon shadow-neon">
@@ -58,11 +60,10 @@ export default function NomineeCard({
 
   return (
     <motion.article
-      layout
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.06, 0.4), duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className={`card group flex flex-col overflow-hidden transition-all duration-300 ${
+      className={`card group flex flex-col overflow-hidden transition-[border-color,box-shadow,opacity] duration-300 ${
         highlighted ? 'border-neon/70 shadow-neon-lg' : 'hover:border-neon/30'
       } ${dimmed ? 'opacity-70' : ''}`}
     >
@@ -113,9 +114,11 @@ export default function NomineeCard({
               <VideoPlayer type={nominee.video_type} url={nominee.video_url} thumbnail={nominee.thumbnail_url} title={nominee.name} />
             </div>
           )}
-          <div className="mt-auto w-full pt-5">
-            <VoteButton state={voteState} onVote={onVote} />
-          </div>
+          {voteState !== 'not-votable' && (
+            <div className="mt-auto w-full pt-5">
+              <VoteButton state={voteState} onVote={onVote} />
+            </div>
+          )}
         </div>
       )}
     </motion.article>

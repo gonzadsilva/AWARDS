@@ -2,6 +2,7 @@ import { Crown } from 'lucide-react';
 import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Avatar from '../components/ui/Avatar';
 import Trophy from '../components/fx/Trophy';
+import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import { useData } from '../context/DataContext';
 
 export default function AboutSection() {
@@ -38,7 +39,7 @@ export default function AboutSection() {
           </FadeIn>
 
           <FadeIn delay={0.15}>
-            <div className="relative overflow-hidden rounded-3xl border border-neon/25 bg-gradient-to-br from-forest via-graphite to-abyss p-8 shadow-neon sm:p-10">
+            <div className="relative overflow-hidden rounded-3xl border border-neon/25 bg-gradient-to-br from-forest/35 via-graphite to-abyss p-8 shadow-neon sm:p-10">
               <div className="absolute inset-0 bg-grid opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
               <Trophy className="absolute -bottom-6 -right-6 h-56 w-48 opacity-20" glow={false} />
               <div className="relative">
@@ -46,7 +47,11 @@ export default function AboutSection() {
                   <Crown className="h-3 w-3" /> Organizado por
                 </span>
                 <div className="mt-6 flex items-center gap-5">
-                  <Avatar name={settings.organizer_name} src={settings.organizer_avatar_url} size="lg" ring />
+                  {!settings.organizer_avatar_url && LOGO_URL ? (
+                    <BrandLogo className="h-20" framed={false} alt={settings.organizer_name} />
+                  ) : (
+                    <Avatar name={settings.organizer_name} src={settings.organizer_avatar_url} size="lg" ring />
+                  )}
                   <div>
                     <p className="font-display text-3xl font-black uppercase tracking-tight sm:text-4xl">
                       <span className="text-neon-gradient text-glow">{settings.organizer_name}</span>

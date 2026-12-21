@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { Download, Lock, RefreshCw, RotateCcw, ShieldCheck, Unlock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CategoryIcon } from '../../lib/icons';
+import { isVotableCategory } from '../../lib/voteState';
 import type { Category } from '../../lib/types';
 import { useAdmin } from '../AdminData';
 import VoteBars from '../VoteBars';
 import { PageTitle, PanelCard, Toggle, errMsg, useConfirm, useToast } from '../ui';
 
 export default function VotesAdmin() {
-  const { settings, categories, nominees, votesByNominee, votesByCategory, totalVotes, resultsAt, reload, reloadResults } = useAdmin();
+  const { settings, categories: allCategories, nominees, votesByNominee, votesByCategory, totalVotes, resultsAt, reload, reloadResults } = useAdmin();
+  // Solo las categorías de clips se votan.
+  const categories = allCategories.filter(isVotableCategory);
   const toast = useToast();
   const confirm = useConfirm();
   const [refreshing, setRefreshing] = useState(false);
@@ -42,10 +45,10 @@ export default function VotesAdmin() {
   const setAllCategories = async (open: boolean) => {
     if (!supabase) return;
     setBusy(true);
-    const { error } = await supabase.from('categories').update({ voting_open: open }).not('id', 'is', null);
+    const { error } = await supabase.from('categories').update({ voting_open: open }).eq('kind', 'clip');
     setBusy(false);
     if (error) return toast('error', errMsg(error));
-    toast('ok', open ? 'Todas las categorías abiertas.' : 'Todas las categorías cerradas.');
+    toast('ok', open ? 'Todas las categorías de clips abiertas.' : 'Todas las categorías de clips cerradas.');
     await reload();
   };
 
@@ -108,7 +111,7 @@ export default function VotesAdmin() {
     <>
       <PageTitle
         title="Gestión de votaciones"
-        subtitle="Resultados privados: solo vos podés verlos. El sitio público nunca recibe conteos, porcentajes ni rankings."
+        subtitle="Solo las categorías de clips reciben votos. Resultados privados: solo vos podés verlos; el sitio público nunca recibe conteos, porcentajes ni rankings."
         actions={
           <>
             <button className="btn-subtle" onClick={() => void refresh()} disabled={refreshing}>
@@ -151,10 +154,10 @@ export default function VotesAdmin() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2 border-t border-white/5 pt-4">
             <button className="btn-subtle !py-2 !text-[10px]" disabled={busy} onClick={() => void setAllCategories(true)}>
-              Abrir todas las categorías
+              Abrir todas las de clips
             </button>
             <button className="btn-subtle !py-2 !text-[10px]" disabled={busy} onClick={() => void setAllCategories(false)}>
-              Cerrar todas las categorías
+              Cerrar todas las de clips
             </button>
             <button className="btn-danger !py-2 !text-[10px]" onClick={() => void reset()}>
               <RotateCcw className="h-3.5 w-3.5" /> Reiniciar todas

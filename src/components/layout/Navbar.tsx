@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Trophy as TrophyIcon, Volume2, VolumeX, X } from 'lucide-react';
+import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 import { setSoundEnabled, useSoundEnabled } from '../../lib/sound';
 import { useData } from '../../context/DataContext';
+import BrandLogo from '../BrandLogo';
 
 export const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
@@ -91,15 +92,13 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          scrolled || open ? 'border-b border-white/5 bg-abyss/80 backdrop-blur-xl' : 'bg-transparent'
+        className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${
+          scrolled || open ? 'border-white/5 bg-abyss/95' : 'border-transparent bg-transparent'
         }`}
       >
         <nav className="container-x flex h-16 items-center justify-between gap-4 lg:h-[72px]" aria-label="Principal">
           <Link to="/" onClick={() => click('inicio')} className="group flex items-center gap-2.5" aria-label="Ir al inicio">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-neon/40 bg-neon/10 text-neon shadow-neon transition group-hover:bg-neon group-hover:text-abyss">
-              <TrophyIcon className="h-4 w-4" />
-            </span>
+            <BrandLogo className="h-9 transition group-hover:scale-105 lg:h-10" />
             <span className="font-display text-[13px] font-extrabold uppercase tracking-tight sm:text-sm">
               {words.join(' ')} {last && <span className="text-neon">{last}</span>}
             </span>
@@ -115,12 +114,12 @@ export default function Navbar() {
                   }`}
                 >
                   {item.label}
-                  {active === item.id && (
-                    <motion.span
-                      layoutId="nav-underline"
-                      className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-neon shadow-neon"
-                    />
-                  )}
+                  <span
+                    aria-hidden
+                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 origin-center rounded-full bg-neon transition-transform duration-300 ${
+                      active === item.id ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
                 </button>
               </li>
             ))}
@@ -146,7 +145,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-40 bg-abyss/95 pt-20 backdrop-blur-xl lg:hidden"
+            className="fixed inset-0 z-40 bg-abyss pt-20 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

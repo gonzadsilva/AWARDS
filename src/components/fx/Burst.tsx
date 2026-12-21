@@ -15,7 +15,7 @@ export default function Burst({ count = 36, gold = false, radius = 220 }: { coun
           size: 4 + Math.random() * 7,
           rot: Math.random() * 360,
           delay: Math.random() * 0.15,
-          color: isGold ? '#F5C542' : Math.random() < 0.3 ? '#E4FFDB' : '#39FF14',
+          color: isGold ? '#FFFFFF' : Math.random() < 0.3 ? '#FFFFFF' : '#519A5E',
           shape: Math.random() < 0.5 ? 'rounded-full' : 'rounded-[2px]',
         };
       }),

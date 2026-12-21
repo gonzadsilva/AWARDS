@@ -1,5 +1,6 @@
-import { Instagram, MessageCircle, Music2, Trophy, Twitch, Twitter, Youtube, Tv } from 'lucide-react';
+import { Instagram, MessageCircle, Music2, Twitch, Twitter, Youtube, Tv } from 'lucide-react';
 import { useData } from '../../context/DataContext';
+import BrandLogo from '../BrandLogo';
 import type { Socials } from '../../lib/types';
 import { NAV_ITEMS, useGoToSection } from './Navbar';
 
@@ -21,9 +22,9 @@ export default function Footer() {
   const last = words.length > 1 ? words.pop() : '';
 
   return (
-    <footer className="relative mt-10 overflow-hidden border-t border-white/5 bg-gradient-to-b from-abyss to-[#050705]">
+    <footer className="relative mt-10 overflow-hidden border-t border-white/5 bg-gradient-to-b from-abyss to-[#0c0d0c]">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-neon/60 to-transparent" />
-      <div className="absolute left-1/2 top-0 h-40 w-[60%] -translate-x-1/2 rounded-full bg-neon/10 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgba(81,154,94,.14),transparent)]" />
 
       <div className="container-x relative py-16">
         <p className="mx-auto max-w-4xl text-center font-display text-xl font-extrabold uppercase leading-tight tracking-tight sm:text-3xl lg:text-4xl">
@@ -36,10 +37,8 @@ export default function Footer() {
 
         <div className="mt-14 grid gap-10 border-t border-white/5 pt-10 md:grid-cols-3">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl border border-neon/40 bg-neon/10 text-neon">
-                <Trophy className="h-4 w-4" />
-              </span>
+            <div className="flex items-center gap-3">
+              <BrandLogo className="h-12" />
               <span className="font-display text-sm font-extrabold uppercase">
                 {words.join(' ')} {last && <span className="text-neon">{last}</span>}
               </span>

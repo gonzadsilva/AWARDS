@@ -287,6 +287,7 @@ declare
   v_ip_hash    text;
   v_hits       integer;
   v_open       boolean;
+  v_kind       text;
 begin
   -- 1) Validaciones básicas de entrada
   if p_category_id is null or p_nominee_id is null
@@ -334,14 +335,15 @@ begin
     end if;
   end if;
 
-  -- 3) ¿La votación está abierta? (global + categoría activa + categoría abierta)
-  select (s.voting_open and c.is_active and c.voting_open)
-    into v_open
+  -- 3) Solo se votan las categorías de clips; las de comunidad las elige el admin.
+  --    ¿La votación está abierta? (global + categoría activa + categoría abierta)
+  select (s.voting_open and c.is_active and c.voting_open), c.kind
+    into v_open, v_kind
     from public.categories c
     cross join public.event_settings s
    where c.id = p_category_id;
 
-  if v_open is null then
+  if v_open is null or v_kind is distinct from 'clip' then
     return 'invalid';
   end if;
   if not v_open then

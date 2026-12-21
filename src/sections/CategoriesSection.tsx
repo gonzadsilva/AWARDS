@@ -5,7 +5,7 @@ import Spinner from '../components/ui/Spinner';
 import { useData } from '../context/DataContext';
 
 export default function CategoriesSection() {
-  const { categories, loading } = useData();
+  const { categories, loading, settings } = useData();
   const community = categories.filter((c) => c.kind === 'community');
   const clips = categories.filter((c) => c.kind === 'clip');
   const numberOf = (id: string) => categories.findIndex((c) => c.id === id) + 1;
@@ -22,7 +22,8 @@ export default function CategoriesSection() {
             </>
           }
         >
-          Elegí una categoría, conocé a los nominados y votá por tu favorito. Podés votar una vez en cada categoría.
+          Conocé a los nominados de cada premio. <strong className="text-snow">Los clips del año se votan</strong>: un voto por
+          categoría. Los premios de comunidad los define {settings.organizer_name}.
         </SectionHeading>
 
         {loading ? (
@@ -38,7 +39,7 @@ export default function CategoriesSection() {
                     </span>
                     <div>
                       <h3 className="font-display text-lg font-extrabold uppercase tracking-tight sm:text-xl">Comunidad & estadísticas</h3>
-                      <p className="text-xs text-snow/45">Los protagonistas del chat, las subs y los Kicks.</p>
+                      <p className="text-xs text-snow/45">Los protagonistas del chat, las subs y los Kicks. Sin votación: elige el organizador.</p>
                     </div>
                   </div>
                   <span className="hidden font-display text-xs font-bold text-snow/30 sm:block">
@@ -62,7 +63,7 @@ export default function CategoriesSection() {
                     </span>
                     <div>
                       <h3 className="font-display text-lg font-extrabold uppercase tracking-tight sm:text-xl">Clips del año</h3>
-                      <p className="text-xs text-snow/45">Los momentos que quedaron grabados. Dale play y votá.</p>
+                      <p className="text-xs text-snow/45">Los momentos que quedaron grabados. Dale play y votá: ¡acá decide la comunidad!</p>
                     </div>
                   </div>
                   <span className="hidden font-display text-xs font-bold text-snow/30 sm:block">

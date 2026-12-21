@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Check, Lock, Play, Users, Vote } from 'lucide-react';
+import { ArrowUpRight, Check, Crown, Lock, Play, Users, Vote } from 'lucide-react';
 import { CategoryIcon } from '../lib/icons';
 import { autoThumbnail } from '../lib/video';
 import { useCategoryVoting } from '../lib/voteState';
@@ -57,13 +57,13 @@ export default function CategoryCard({ category, number, index }: { category: Ca
               ))}
             </div>
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-forest via-[#0b1a10] to-abyss">
+            <div className="absolute inset-0 bg-gradient-to-br from-forest/40 via-abyss to-abyss">
               <div className="absolute inset-0 bg-grid opacity-50" />
               <CategoryIcon name={category.icon} className="absolute -bottom-6 -right-4 h-40 w-40 text-neon/[0.07]" />
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-graphite via-graphite/30 to-transparent" />
-          <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-neon/50 bg-black/50 text-neon backdrop-blur transition duration-300 group-hover:scale-110 group-hover:bg-neon group-hover:text-abyss">
+          <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-neon/60 bg-black/70 text-neon transition duration-300 group-hover:scale-110 group-hover:bg-brand group-hover:text-snow">
             <Play className="ml-0.5 h-6 w-6 fill-current" />
           </span>
           <span className="absolute left-4 top-4 font-display text-4xl font-black text-white/90 [text-shadow:0_2px_20px_rgba(0,0,0,.8)]">{num}</span>
@@ -99,20 +99,19 @@ export default function CategoryCard({ category, number, index }: { category: Ca
       transition={{ delay: (index % 4) * 0.06, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className="card card-hover group flex flex-col overflow-hidden p-5 sm:p-6"
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-neon/10 opacity-0 blur-2xl transition duration-500 group-hover:opacity-100" />
       <div className="flex items-start justify-between gap-3">
         <span className="grid h-12 w-12 place-items-center rounded-2xl border border-neon/30 bg-gradient-to-b from-neon/15 to-neon/5 text-neon transition duration-300 group-hover:scale-110 group-hover:shadow-neon">
           <CategoryIcon name={category.icon} className="h-5 w-5" />
         </span>
-        <span className="font-display text-3xl font-black text-transparent [-webkit-text-stroke:1px_rgba(57,255,20,.45)]">{num}</span>
+        <span className="font-display text-3xl font-black text-transparent [-webkit-text-stroke:1px_rgba(81,154,94,.45)]">{num}</span>
       </div>
       <h3 className="mt-5 font-display text-[15px] font-extrabold uppercase leading-snug tracking-tight sm:text-base">{category.name}</h3>
       <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-snow/55">{category.description}</p>
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-5">
         <div className="flex items-center">
-          <div className="flex -space-x-1.5">
-            {nominees.slice(0, 4).map((n) => (
+          <div className="flex -space-x-2">
+            {nominees.slice(0, 3).map((n) => (
               <Avatar key={n.id} name={n.name} src={n.avatar_url} size="sm" className="!h-7 !w-7 !text-[9px] ring-2 !ring-graphite" />
             ))}
           </div>
@@ -120,15 +119,14 @@ export default function CategoryCard({ category, number, index }: { category: Ca
             <Users className="h-3.5 w-3.5" /> {nominees.length}
           </span>
         </div>
-        <StatusChip category={category} />
+        <span className="chip shrink-0 whitespace-nowrap !px-2.5 border-white/10 bg-white/5 text-mist" title="Esta categoría no se vota: el ganador lo elige el organizador">
+          <Crown className="h-3 w-3" /> Sin votación
+        </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-white/5 pt-5">
-        <Link to={url} className="btn-subtle !px-2 !py-2.5 !text-[10px]">
-          Nominados <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-        <Link to={`${url}#votar`} className="btn-neon !px-2 !py-2.5 !text-[10px]">
-          Votar
+      <div className="mt-5 border-t border-white/5 pt-5">
+        <Link to={url} className="btn-ghost w-full !px-2 !py-2.5 !text-[10px]">
+          Ver nominados <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
     </motion.article>

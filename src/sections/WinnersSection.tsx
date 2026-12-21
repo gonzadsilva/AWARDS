@@ -38,7 +38,7 @@ export default function WinnersSection() {
   return (
     <section id="ganadores" className="relative overflow-hidden py-20 sm:py-28">
       <div className="absolute inset-0 -z-10">
-        <div className="absolute left-1/2 top-24 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-gold/[0.06] blur-[120px]" />
+        <div className="absolute inset-x-0 top-0 h-[36rem] bg-[radial-gradient(ellipse_50%_45%_at_50%_30%,rgba(42,120,58,.18),transparent)]" />
       </div>
       <div className="container-x">
         <SectionHeading
@@ -70,7 +70,6 @@ export default function WinnersSection() {
               >
                 {!nominee ? (
                   <div className="card relative flex h-full min-h-[13rem] flex-col justify-between overflow-hidden p-6">
-                    <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,.04)_50%,transparent_70%)] bg-[length:200%_100%] animate-shimmer" />
                     <div className="flex items-center gap-2 text-snow/40">
                       <CategoryIcon name={c.icon} className="h-4 w-4" />
                       <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Categoría {String(i + 1).padStart(2, '0')}</span>
@@ -86,9 +85,8 @@ export default function WinnersSection() {
                 ) : !isSeen ? (
                   <button
                     onClick={() => open(c, nominee)}
-                    className="group relative flex h-full min-h-[13rem] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-gold/40 bg-gradient-to-br from-[#2a2108] via-graphite to-abyss p-6 text-center shadow-gold transition hover:-translate-y-1"
+                    className="sheen group relative flex h-full min-h-[13rem] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-neon/50 bg-gradient-to-br from-forest/40 via-graphite to-abyss p-6 text-center shadow-neon transition hover:-translate-y-1"
                   >
-                    <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_30%,rgba(245,197,66,.15)_50%,transparent_70%)] bg-[length:200%_100%] animate-shimmer" />
                     <Sparkles className="relative h-6 w-6 text-gold" />
                     <h3 className="relative mt-3 font-display text-sm font-extrabold uppercase leading-snug">{c.name}</h3>
                     <span className="relative mt-4 btn-gold !py-2.5 !text-[11px]">¡Revelar ganador!</span>
@@ -96,7 +94,7 @@ export default function WinnersSection() {
                 ) : (
                   <button
                     onClick={() => open(c, nominee)}
-                    className="group relative flex h-full min-h-[13rem] w-full items-center gap-4 overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-br from-[#1d1806] to-graphite p-6 text-left transition hover:-translate-y-1 hover:shadow-gold"
+                    className="group relative flex h-full min-h-[13rem] w-full items-center gap-4 overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-br from-[#171a17] to-graphite p-6 text-left transition hover:-translate-y-1 hover:shadow-gold"
                   >
                     <Trophy variant="gold" glow={false} className="absolute -bottom-4 -right-2 h-32 w-28 opacity-15" />
                     <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" gold />

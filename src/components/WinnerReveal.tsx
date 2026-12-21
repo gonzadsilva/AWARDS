@@ -61,7 +61,7 @@ export default function WinnerReveal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[90] overflow-y-auto bg-[#030403]"
+          className="fixed inset-0 z-[90] overflow-y-auto bg-[#0a0b0a]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -73,23 +73,23 @@ export default function WinnerReveal({
           <div className="pointer-events-none fixed inset-0 overflow-hidden">
             <motion.div
               className="absolute -top-1/3 left-1/2 h-[160vh] w-[60vw] origin-top -translate-x-1/2"
-              style={{ background: 'linear-gradient(to bottom, rgba(57,255,20,.18), transparent 70%)', clipPath: 'polygon(45% 0, 55% 0, 100% 100%, 0 100%)' }}
+              style={{ background: 'linear-gradient(to bottom, rgba(81,154,94,.18), transparent 70%)', clipPath: 'polygon(45% 0, 55% 0, 100% 100%, 0 100%)' }}
               animate={phase === 'drum' ? { rotate: [-28, 28, -28] } : { rotate: 0, opacity: 0.6 }}
               transition={phase === 'drum' ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.6 }}
             />
             <motion.div
               className="absolute -top-1/3 left-1/2 h-[160vh] w-[60vw] origin-top -translate-x-1/2"
-              style={{ background: 'linear-gradient(to bottom, rgba(245,197,66,.16), transparent 70%)', clipPath: 'polygon(45% 0, 55% 0, 100% 100%, 0 100%)' }}
+              style={{ background: 'linear-gradient(to bottom, rgba(255,255,255,.16), transparent 70%)', clipPath: 'polygon(45% 0, 55% 0, 100% 100%, 0 100%)' }}
               animate={phase === 'drum' ? { rotate: [24, -24, 24] } : { rotate: 0, opacity: 0.8 }}
               transition={phase === 'drum' ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.6 }}
             />
-            {phase === 'reveal' && <Particles density={1.4} gold />}
+            {phase === 'reveal' && <Particles density={1} gold />}
           </div>
 
           <div className="absolute right-4 top-4 z-10 flex gap-2">
             <button
               onClick={() => setRun((r) => r + 1)}
-              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/50 text-snow/70 backdrop-blur hover:text-snow"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/70 text-snow/70 hover:text-snow"
               aria-label="Repetir revelación"
               title="Repetir"
             >
@@ -97,7 +97,7 @@ export default function WinnerReveal({
             </button>
             <button
               onClick={onClose}
-              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/50 text-snow/70 backdrop-blur hover:text-snow"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/70 text-snow/70 hover:text-snow"
               aria-label="Cerrar"
             >
               <X className="h-5 w-5" />
@@ -120,7 +120,7 @@ export default function WinnerReveal({
                 <motion.div
                   key={`drum-${run}`}
                   className="mt-16 sm:mt-20"
-                  exit={{ opacity: 0, scale: 1.4, filter: 'blur(10px)' }}
+                  exit={{ opacity: 0, scale: 1.3 }}
                   transition={{ duration: 0.35 }}
                 >
                   <motion.p
@@ -165,7 +165,7 @@ export default function WinnerReveal({
                   <div className="relative">
                     <Burst count={64} gold radius={320} />
                     <motion.div
-                      className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/25 blur-3xl"
+                      className="absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(81,154,94,.45),transparent_68%)]"
                       animate={{ scale: [0.8, 1.15, 1], opacity: [0, 1, 0.7] }}
                       transition={{ duration: 1.2 }}
                     />
@@ -193,7 +193,6 @@ export default function WinnerReveal({
                       <motion.span
                         key={i}
                         className="text-gold-gradient inline-block"
-                        style={{ filter: 'drop-shadow(0 0 18px rgba(245,197,66,.45))' }}
                         initial={{ opacity: 0, y: 40, rotateX: -90 }}
                         animate={{ opacity: 1, y: 0, rotateX: 0 }}
                         transition={{ delay: 0.5 + i * 0.045, type: 'spring', stiffness: 220, damping: 16 }}

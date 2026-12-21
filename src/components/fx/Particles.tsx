@@ -22,7 +22,8 @@ export default function Particles({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Resolución 1x a propósito: son puntos difusos y así el canvas pesa hasta 4 veces menos en celulares.
+    const dpr = 1;
     let w = 0;
     let h = 0;
     let raf = 0;
@@ -49,7 +50,7 @@ export default function Particles({
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const base = w < 640 ? 28 : w < 1024 ? 48 : 70;
+      const base = w < 640 ? 18 : w < 1024 ? 32 : 48;
       const count = Math.round(base * density);
       ps = Array.from({ length: count }, () => make(true));
     };
@@ -67,16 +68,16 @@ export default function Particles({
       c.fillRect(0, 0, 32, 32);
       return s;
     };
-    const neonSprite = sprite('57,255,20');
-    const goldSprite = sprite('245,197,66');
+    const neonSprite = sprite('81,154,94');
+    const goldSprite = sprite('255,255,255');
 
-    const draw = () => {
+    const draw = (step = 1) => {
       ctx.clearRect(0, 0, w, h);
       for (const p of ps) {
         if (!reduce) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.tw += 0.03;
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          p.tw += 0.03 * step;
           if (p.y < -10 || p.x < -10 || p.x > w + 10) Object.assign(p, make(false));
         }
         ctx.globalAlpha = p.a * (0.6 + Math.sin(p.tw) * 0.4);
@@ -86,8 +87,13 @@ export default function Particles({
       ctx.globalAlpha = 1;
     };
 
-    const loop = () => {
-      draw();
+    // ~30 cuadros por segundo: suficiente para un movimiento lento y la mitad de trabajo.
+    let lastT = 0;
+    const loop = (t: number) => {
+      if (t - lastT >= 32) {
+        draw(lastT ? Math.min((t - lastT) / 16.7, 4) : 1);
+        lastT = t;
+      }
       if (!reduce && visible && document.visibilityState === 'visible') raf = requestAnimationFrame(loop);
     };
 

@@ -3,6 +3,7 @@ import { ChevronDown, Sparkles } from 'lucide-react';
 import Particles from '../components/fx/Particles';
 import Trophy from '../components/fx/Trophy';
 import Countdown from '../components/Countdown';
+import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import { useData } from '../context/DataContext';
 import { useGoToSection } from '../components/layout/Navbar';
 
@@ -17,16 +18,15 @@ export default function Hero() {
 
   return (
     <section id="inicio" className="relative isolate flex min-h-[100svh] items-center overflow-hidden pb-16 pt-24 sm:pt-28">
-      {/* fondo cinematográfico */}
+      {/* Fondo: solo gradientes estáticos (sin filtros blur, que eran lo más pesado). */}
       <div className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(57,255,20,.20),transparent_60%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_100%,rgba(16,42,24,.9),transparent_70%)]" />
-        <div className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,black,transparent)]" />
-        <div className="absolute left-1/2 top-[18%] h-[38rem] w-[38rem] -translate-x-1/2 rounded-full bg-neon/[0.08] blur-[100px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(42,120,58,.45),transparent_65%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(81,154,94,.16),transparent_40%)]" />
+        <div className="absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,black,transparent)]" />
         {/* haces de luz */}
-        <div className="absolute -top-20 left-[18%] h-[120%] w-24 -rotate-[18deg] bg-gradient-to-b from-neon/20 via-neon/5 to-transparent blur-2xl animate-pulse-glow" />
-        <div className="absolute -top-20 right-[18%] h-[120%] w-24 rotate-[18deg] bg-gradient-to-b from-neon/20 via-neon/5 to-transparent blur-2xl animate-pulse-glow [animation-delay:1.5s]" />
-        <Particles density={1.1} />
+        <div className="absolute -top-10 left-[14%] h-[115%] w-40 -rotate-[18deg] bg-[linear-gradient(to_bottom,rgba(81,154,94,.22),transparent_75%)] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
+        <div className="absolute -top-10 right-[14%] h-[115%] w-40 rotate-[18deg] bg-[linear-gradient(to_bottom,rgba(81,154,94,.22),transparent_75%)] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
+        <Particles density={0.7} />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-abyss to-transparent" />
       </div>
 
@@ -34,52 +34,59 @@ export default function Hero() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease }}
-          className="chip border-neon/30 bg-neon/5 px-3 py-1.5 !text-[10px] text-snow/80 backdrop-blur sm:!text-[11px]"
+          transition={{ duration: 0.5, ease }}
+          className="flex items-center gap-3 rounded-full border border-neon/30 bg-abyss/70 py-1.5 pl-1.5 pr-4"
         >
-          <Sparkles className="h-3 w-3 text-neon" />
-          Edición {settings.event_year} · Organizado por <span className="text-neon">{settings.organizer_name}</span>
+          {LOGO_URL ? (
+            <BrandLogo className="h-6" framed={false} alt={settings.organizer_name} />
+          ) : (
+            <Sparkles className="ml-2 h-3.5 w-3.5 text-neon" />
+          )}
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-snow/80 sm:text-[11px]">
+            <span className="text-neon">{settings.organizer_name}</span> presenta · Edición {settings.event_year}
+          </span>
         </motion.div>
 
         {/* escenario del trofeo */}
         <div className="relative mt-6 grid place-items-center sm:mt-8">
           <div
-            className="absolute h-64 w-64 animate-spin-slow rounded-full opacity-70 sm:h-80 sm:w-80"
+            className="absolute h-64 w-64 animate-spin-slow rounded-full opacity-60 will-change-transform sm:h-80 sm:w-80"
             style={{
-              background:
-                'repeating-conic-gradient(from 0deg, rgba(57,255,20,.16) 0deg 4deg, transparent 4deg 18deg)',
+              background: 'repeating-conic-gradient(from 0deg, rgba(81,154,94,.18) 0deg 4deg, transparent 4deg 18deg)',
               maskImage: 'radial-gradient(circle, black 20%, transparent 70%)',
               WebkitMaskImage: 'radial-gradient(circle, black 20%, transparent 70%)',
             }}
           />
-          <div className="absolute h-48 w-48 rounded-full border border-neon/20 sm:h-60 sm:w-60" />
-          <div className="absolute h-36 w-36 rounded-full border border-neon/10 sm:h-44 sm:w-44" />
+          <div className="absolute h-48 w-48 rounded-full border border-neon/25 sm:h-60 sm:w-60" />
+          <div className="absolute h-36 w-36 rounded-full border border-neon/15 sm:h-44 sm:w-44" />
           <motion.div
-            initial={{ opacity: 0, scale: 0.7, y: 30 }}
+            initial={{ opacity: 0, scale: 0.8, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1, ease, delay: 0.15 }}
-            className="relative animate-floaty"
+            transition={{ duration: 0.55, ease }}
+            className="relative"
           >
-            <Trophy className="h-40 w-32 sm:h-52 sm:w-44" />
+            <div className="animate-floaty will-change-transform">
+              <Trophy className="h-40 w-32 sm:h-52 sm:w-44" />
+            </div>
           </motion.div>
-          <div className="absolute -bottom-3 h-6 w-40 rounded-[50%] bg-neon/30 blur-xl" />
+          <div className="absolute -bottom-3 h-8 w-48 rounded-[50%] bg-[radial-gradient(ellipse,rgba(81,154,94,.45),transparent_70%)]" />
         </div>
 
         <h1 className="mt-8 font-display font-black uppercase leading-[0.88] tracking-[-0.03em]">
           <motion.span
-            className="block text-[clamp(2.9rem,12.5vw,8.5rem)] text-snow [text-shadow:0_0_40px_rgba(57,255,20,.25)]"
-            initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.9, ease, delay: 0.3 }}
+            className="block text-[clamp(2.9rem,12.5vw,8.5rem)] text-snow"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease, delay: 0.05 }}
           >
             {main}
           </motion.span>
           {accent && (
             <motion.span
-              className="text-neon-gradient text-glow block bg-[length:200%_auto] text-[clamp(2.9rem,12.5vw,8.5rem)] animate-shimmer"
-              initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ duration: 0.9, ease, delay: 0.45 }}
+              className="text-neon-gradient text-glow block text-[clamp(2.9rem,12.5vw,8.5rem)]"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease, delay: 0.1 }}
             >
               {accent}
             </motion.span>
@@ -90,24 +97,24 @@ export default function Hero() {
           className="mt-6 max-w-2xl font-display text-sm font-semibold uppercase tracking-[0.18em] text-snow sm:text-lg"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.8 }}
+          transition={{ delay: 0.15, duration: 0.4 }}
         >
           {settings.subtitle}
         </motion.p>
         <motion.p
-          className="mt-4 max-w-xl text-sm leading-relaxed text-snow/60 sm:text-base"
+          className="mt-4 max-w-xl text-sm leading-relaxed text-mist sm:text-base"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.85, duration: 0.8 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
         >
           {settings.description}
         </motion.p>
 
         <motion.div
           className="mt-9 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 0.7, ease }}
+          transition={{ delay: 0.25, duration: 0.4, ease }}
         >
           <button onClick={() => go('categorias')} className="btn-neon !px-7 !py-4">
             Explorar categorías
@@ -118,10 +125,10 @@ export default function Hero() {
         </motion.div>
 
         <motion.div
-          className="mt-12 rounded-3xl border border-white/[0.06] bg-graphite/40 px-5 py-6 backdrop-blur-md sm:px-8"
-          initial={{ opacity: 0, y: 20 }}
+          className="mt-12 rounded-3xl border border-white/[0.08] bg-graphite/80 px-5 py-6 sm:px-8"
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.15, duration: 0.7, ease }}
+          transition={{ delay: 0.3, duration: 0.4, ease }}
         >
           <Countdown date={settings.event_date} />
         </motion.div>
@@ -132,7 +139,7 @@ export default function Hero() {
           aria-label="Bajar a las categorías"
         >
           Descubrí los premios
-          <ChevronDown className="h-4 w-4 animate-bounce" />
+          <ChevronDown className="h-4 w-4" />
         </button>
       </div>
     </section>

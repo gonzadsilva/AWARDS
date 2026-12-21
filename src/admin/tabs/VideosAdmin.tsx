@@ -55,7 +55,7 @@ export default function VideosAdmin() {
         actions={
           <>
             <label className="btn-subtle cursor-pointer">
-              <input type="checkbox" className="accent-[#39FF14]" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+              <input type="checkbox" className="accent-[#519A5E]" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
               Solo sin video
             </label>
             {clipCats[0] && (

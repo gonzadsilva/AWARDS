@@ -5,10 +5,11 @@ import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import { useData } from '../context/DataContext';
 import { useVotes } from '../context/VotesContext';
 import { CategoryIcon } from '../lib/icons';
+import { isVotableCategory } from '../lib/voteState';
 
 const STEPS = [
-  { Icon: MousePointerClick, title: 'Elegí una categoría', text: 'Entrá a cualquiera de los premios.' },
-  { Icon: Trophy, title: 'Conocé a los nominados', text: 'Mirá los perfiles y reproducí los clips.' },
+  { Icon: MousePointerClick, title: 'Elegí una categoría de clips', text: 'Gracioso, fail, susto o troll del año.' },
+  { Icon: Trophy, title: 'Mirá los clips', text: 'Reproducilos acá mismo, sin salir del sitio.' },
   { Icon: Check, title: 'Confirmá tu voto', text: 'Un voto por categoría. No se puede cambiar.' },
 ];
 
@@ -20,8 +21,10 @@ const PRIVACY = [
 ];
 
 export default function VotingSection() {
-  const { categories, settings, previewMode } = useData();
+  const { categories: allCategories, settings, previewMode } = useData();
   const { myVotes } = useVotes();
+  // Solo se votan las categorías de clips.
+  const categories = allCategories.filter(isVotableCategory);
   const voted = categories.filter((c) => myVotes.has(c.id)).length;
   const total = categories.length;
   const pct = total ? voted / total : 0;
@@ -32,7 +35,8 @@ export default function VotingSection() {
     <section id="votaciones" className="relative py-20 sm:py-28">
       <div className="container-x">
         <SectionHeading eyebrow="Votaciones" title={<>Tu voto, <span className="text-neon-gradient">anónimo</span> y seguro</>}>
-          La comunidad elige a sus favoritos. La decisión final de cada premio corresponde al organizador.
+          La comunidad vota los <strong className="text-snow">{total} premios de clips</strong>. Los premios de comunidad y
+          estadísticas los define el organizador, que también tiene la decisión final de cada premio.
         </SectionHeading>
 
         {!settings.voting_open && (
@@ -59,7 +63,7 @@ export default function VotingSection() {
             </div>
             <FadeIn>
               <div className="card overflow-hidden p-6">
-                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-neon/10 blur-3xl" />
+                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(81,154,94,.14),transparent_70%)]" />
                 <h3 className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wide">
                   <ShieldCheck className="h-5 w-5 text-neon" /> Privacidad garantizada
                 </h3>
@@ -89,7 +93,7 @@ export default function VotingSection() {
                       cy="60"
                       r={R}
                       fill="none"
-                      stroke="#39FF14"
+                      stroke="#519A5E"
                       strokeWidth="10"
                       strokeLinecap="round"
                       strokeDasharray={C}
@@ -97,7 +101,6 @@ export default function VotingSection() {
                       whileInView={{ strokeDashoffset: C * (1 - pct) }}
                       viewport={{ once: true }}
                       transition={{ duration: 1.2, ease: 'easeOut' }}
-                      style={{ filter: 'drop-shadow(0 0 6px rgba(57,255,20,.6))' }}
                     />
                   </svg>
                   <div className="absolute inset-0 grid place-items-center text-center">
@@ -110,7 +113,9 @@ export default function VotingSection() {
                 <div>
                   <p className="eyebrow">Tu progreso</p>
                   <p className="mt-2 font-display text-lg font-bold uppercase leading-tight">
-                    {voted === total && total > 0 ? '¡Votaste en todas!' : `Te faltan ${total - voted} categorías`}
+                    {voted === total && total > 0
+                      ? '¡Votaste todos los clips!'
+                      : `Te ${total - voted === 1 ? 'falta 1 categoría' : `faltan ${total - voted} categorías`} de clips`}
                   </p>
                   <p className="mt-1 text-xs text-snow/45">Solo vos ves esta información.</p>
                 </div>

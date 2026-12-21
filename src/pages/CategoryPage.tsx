@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { CategoryIcon } from '../lib/icons';
-import { useCategoryVoting } from '../lib/voteState';
+import { isVotableCategory, useCategoryVoting } from '../lib/voteState';
 import { useVotes } from '../context/VotesContext';
 import NomineeCard from '../components/NomineeCard';
 import VoteDialog from '../components/VoteDialog';
 import WinnerReveal from '../components/WinnerReveal';
-import Particles from '../components/fx/Particles';
 import Spinner from '../components/ui/Spinner';
 import NotFound from './NotFound';
 import type { Nominee } from '../lib/types';
@@ -20,7 +19,7 @@ export default function CategoryPage() {
   const { myVotes } = useVotes();
   const index = categories.findIndex((c) => c.slug === slug);
   const category = categories[index];
-  const { isOpen, myVote, stateFor } = useCategoryVoting(category);
+  const { votable, isOpen, myVote, stateFor } = useCategoryVoting(category);
   const [selected, setSelected] = useState<Nominee | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false);
@@ -31,7 +30,7 @@ export default function CategoryPage() {
   const nextPending = useMemo(() => {
     if (index < 0) return null;
     const ordered = [...categories.slice(index + 1), ...categories.slice(0, index)];
-    return ordered.find((c) => !myVotes.has(c.id) && c.voting_open) ?? null;
+    return ordered.find((c) => isVotableCategory(c) && !myVotes.has(c.id) && c.voting_open) ?? null;
   }, [categories, index, myVotes]);
 
   if (loading) return <Spinner label="Cargando categoría…" className="min-h-[80dvh] justify-center pt-24" />;
@@ -54,9 +53,8 @@ export default function CategoryPage() {
         {/* Cabecera */}
         <section className="relative isolate overflow-hidden pb-12 pt-28 sm:pb-16 sm:pt-32">
           <div className="absolute inset-0 -z-10">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_50%_0%,rgba(57,255,20,.16),transparent_65%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_50%_0%,rgba(81,154,94,.16),transparent_65%)]" />
             <div className="absolute inset-0 bg-grid opacity-50 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-            <Particles density={0.6} />
             <CategoryIcon name={category.icon} className="absolute -right-10 top-10 h-72 w-72 text-neon/[0.04] sm:h-96 sm:w-96" />
           </div>
           <div className="container-x">
@@ -85,7 +83,11 @@ export default function CategoryPage() {
 
             {/* Estado de votación */}
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              {previewMode ? (
+              {!votable ? (
+                <span className="chip border-white/15 bg-white/5 text-snow/70">
+                  <Crown className="h-3 w-3 text-neon" /> Sin votación del público · el ganador lo elige {settings.organizer_name}
+                </span>
+              ) : previewMode ? (
                 <span className="chip border-amber-400/40 bg-amber-400/10 text-amber-300">Votación pendiente de configuración</span>
               ) : myVote ? (
                 <span className="chip border-neon/50 bg-neon/10 text-neon">
@@ -100,9 +102,11 @@ export default function CategoryPage() {
                   <Lock className="h-3 w-3" /> Las votaciones han finalizado
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-[11px] text-snow/40">
-                <ShieldCheck className="h-3.5 w-3.5 text-neon/70" /> Anónimo · resultados privados
-              </span>
+              {votable && (
+                <span className="flex items-center gap-1.5 text-[11px] text-snow/40">
+                  <ShieldCheck className="h-3.5 w-3.5 text-neon/70" /> Anónimo · resultados privados
+                </span>
+              )}
             </div>
 
             {winnerNominee && (

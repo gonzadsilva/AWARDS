@@ -17,18 +17,18 @@
     overflow-x: hidden;
   }
   ::selection {
-    background: rgba(57, 255, 20, 0.35);
+    background: rgba(81,154,94, 0.35);
     color: #fff;
   }
   :focus-visible {
-    outline: 2px solid #39ff14;
+    outline: 2px solid #519A5E;
     outline-offset: 3px;
     border-radius: 6px;
   }
   /* scrollbar */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #2a3a2e transparent;
+    scrollbar-color: #2f342f transparent;
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -52,8 +52,9 @@
   .btn {
     @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-5 py-3 font-display text-xs font-semibold uppercase tracking-[0.14em] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 sm:text-[13px];
   }
+  /* Botón principal: verde oscuro del canal + texto blanco (contraste 5.5:1). */
   .btn-neon {
-    @apply btn bg-neon text-abyss shadow-neon hover:-translate-y-0.5 hover:bg-neon-soft hover:shadow-neon-lg active:translate-y-0 disabled:hover:translate-y-0;
+    @apply btn border border-neon/70 bg-brand text-snow shadow-neon hover:-translate-y-0.5 hover:border-snow/60 hover:shadow-neon-lg active:translate-y-0 disabled:hover:translate-y-0;
   }
   .btn-ghost {
     @apply btn border border-neon/40 bg-neon/5 text-neon hover:-translate-y-0.5 hover:border-neon hover:bg-neon/10 hover:shadow-neon active:translate-y-0;
@@ -68,11 +69,12 @@
     @apply btn bg-gradient-to-b from-gold-soft to-gold text-abyss shadow-gold hover:-translate-y-0.5;
   }
 
+  /* Sin backdrop-blur: era uno de los efectos más costosos al hacer scroll. */
   .card {
-    @apply relative rounded-2xl border border-white/[0.07] bg-graphite/70 backdrop-blur-sm;
+    @apply relative rounded-2xl border border-white/[0.07] bg-graphite;
   }
   .card-hover {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:border-neon/40 hover:shadow-neon;
+    @apply transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-neon/40 hover:shadow-neon;
   }
 
   .eyebrow {
@@ -83,13 +85,13 @@
   }
 
   .text-neon-gradient {
-    @apply bg-gradient-to-r from-neon-soft via-neon to-[#B6FF9E] bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-neon via-neon to-snow bg-clip-text text-transparent;
   }
   .text-gold-gradient {
-    @apply bg-gradient-to-b from-[#FFF3C4] via-gold to-gold-deep bg-clip-text text-transparent;
+    @apply bg-gradient-to-b from-snow via-snow to-mist bg-clip-text text-transparent;
   }
   .text-glow {
-    text-shadow: 0 0 18px rgba(57, 255, 20, 0.55), 0 0 42px rgba(57, 255, 20, 0.25);
+    text-shadow: 0 0 30px rgba(81, 154, 94, 0.35);
   }
 
   .chip {
@@ -105,9 +107,26 @@
 }
 
 @layer utilities {
+  /* Destello que cruza la tarjeta. Anima solo "transform" (lo hace la GPU, no redibuja). */
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.12) 50%, transparent 65%);
+    transform: translateX(-100%);
+    animation: sheen 3.5s ease-in-out infinite;
+    will-change: transform;
+  }
+  @keyframes sheen {
+    60%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
   .bg-grid {
-    background-image: linear-gradient(rgba(57, 255, 20, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(57, 255, 20, 0.06) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(81,154,94, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(81,154,94, 0.06) 1px, transparent 1px);
     background-size: 56px 56px;
   }
   .mask-fade-b {

@@ -58,7 +58,7 @@ export default function VoteBars({ rows, total, showAvatars = true }: { rows: Ba
             <span role="cell" className="relative h-3 overflow-hidden rounded-full bg-white/[0.04]">
               <motion.span
                 className="absolute inset-y-0 left-0 rounded-full bg-neon"
-                style={{ boxShadow: isHover ? '0 0 12px rgba(57,255,20,.6)' : undefined }}
+                style={{ boxShadow: isHover ? '0 0 12px rgba(81,154,94,.6)' : undefined }}
                 initial={{ width: 0 }}
                 animate={{ width: `${(r.value / max) * 100}%` }}
                 transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}

@@ -27,7 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 40 }}
               className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-xl backdrop-blur ${
-                t.kind === 'ok' ? 'border-neon/40 bg-[#0d1f10]/95 text-snow' : 'border-red-500/40 bg-red-950/95 text-red-100'
+                t.kind === 'ok' ? 'border-neon/40 bg-[#14281a]/95 text-snow' : 'border-red-500/40 bg-red-950/95 text-red-100'
               }`}
             >
               {t.kind === 'ok' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-neon" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />}

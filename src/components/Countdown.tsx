@@ -17,7 +17,7 @@ function Unit({ value, label }: { value: number; label: string }) {
   const v = String(value).padStart(2, '0');
   return (
     <div className="flex flex-col items-center">
-      <div className="relative grid h-16 w-14 place-items-center overflow-hidden rounded-xl border border-neon/25 bg-gradient-to-b from-graphite to-abyss shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_0_24px_rgba(57,255,20,.08)] sm:h-20 sm:w-[4.5rem]">
+      <div className="relative grid h-16 w-14 place-items-center overflow-hidden rounded-xl border border-neon/25 bg-gradient-to-b from-graphite to-abyss shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_0_24px_rgba(81,154,94,.08)] sm:h-20 sm:w-[4.5rem]">
         <span className="absolute inset-x-0 top-1/2 h-px bg-black/50" />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span

@@ -26,7 +26,7 @@ export default function VideoPlayer({ type, url, thumbnail, title, isDemo, class
   if (!type || !url) {
     return (
       <div className={frame}>
-        <div className="absolute inset-0 bg-gradient-to-br from-forest via-abyss to-black" />
+        <div className="absolute inset-0 bg-gradient-to-br from-forest/40 via-abyss to-black" />
         <div className="absolute inset-0 bg-grid opacity-40" />
         <div className="relative flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
           <Clapperboard className="h-8 w-8 text-neon/60" />
@@ -83,15 +83,14 @@ export default function VideoPlayer({ type, url, thumbnail, title, isDemo, class
       ) : type === 'mp4' ? (
         <video src={`${url}#t=0.5`} preload="metadata" muted playsInline className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-forest via-abyss to-black">
+        <div className="absolute inset-0 bg-gradient-to-br from-forest/40 via-abyss to-black">
           <div className="absolute inset-0 bg-grid opacity-40" />
         </div>
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/30" />
-      <span className="absolute left-3 top-3 chip border-white/15 bg-black/60 text-snow/80 backdrop-blur">{LABEL[type]}</span>
-      <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-neon text-abyss shadow-neon-lg transition duration-300 group-hover:scale-110">
+      <span className="absolute left-3 top-3 chip border-white/15 bg-black/75 text-snow/80">{LABEL[type]}</span>
+      <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand text-snow shadow-neon-lg ring-1 ring-neon/70 transition duration-300 group-hover:scale-110">
         <Play className="ml-1 h-7 w-7 fill-current" />
-        <span className="absolute inset-0 animate-ping rounded-full bg-neon/30" />
       </span>
     </button>
   );

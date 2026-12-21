@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Database, Eye, EyeOff, KeyRound, Lock, ShieldAlert } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import Trophy from '../components/fx/Trophy';
-import Particles from '../components/fx/Particles';
+import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import Spinner from '../components/ui/Spinner';
 import { ConfirmProvider, ToastProvider } from './ui';
 import AdminShell from './AdminShell';
@@ -13,9 +13,8 @@ import AdminShell from './AdminShell';
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-10">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(57,255,20,.14),transparent_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(81,154,94,.14),transparent_60%)]" />
       <div className="absolute inset-0 bg-grid opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
-      <Particles density={0.5} />
       <div className="relative w-full max-w-md">{children}</div>
     </div>
   );
@@ -84,11 +83,11 @@ function Login() {
         onSubmit={submit}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="card p-7 shadow-[0_0_80px_rgba(57,255,20,.08)] sm:p-8"
+        className="card p-7 shadow-[0_0_80px_rgba(81,154,94,.08)] sm:p-8"
         noValidate
       >
         <div className="flex flex-col items-center text-center">
-          <Trophy className="h-20 w-16" />
+          {LOGO_URL ? <BrandLogo className="h-20" framed={false} /> : <Trophy className="h-20 w-16" />}
           <p className="eyebrow mt-5">Acceso privado</p>
           <h1 className="mt-2 font-display text-2xl font-black uppercase tracking-tight">
             Panel <span className="text-neon">LuKaQuu</span>

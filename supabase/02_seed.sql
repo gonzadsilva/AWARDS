@@ -78,3 +78,6 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Solo se votan las categorías de clips; las de comunidad las elige el admin.
+update public.categories set voting_open = false where kind <> 'clip';

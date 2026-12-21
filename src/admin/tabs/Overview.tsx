@@ -20,7 +20,8 @@ function Stat({ label, value, Icon, sub }: { label: string; value: React.ReactNo
 export default function Overview() {
   const { settings, categories, nominees, winners, totalVotes, votesByCategory } = useAdmin();
   const active = categories.filter((c) => c.is_active);
-  const openCount = active.filter((c) => c.voting_open).length;
+  const votable = active.filter((c) => c.kind === 'clip');
+  const openCount = votable.filter((c) => c.voting_open).length;
   const demo = nominees.filter((n) => n.is_demo).length;
   const clipCats = new Set(categories.filter((c) => c.kind === 'clip').map((c) => c.id));
   const clipsWithoutVideo = nominees.filter((n) => clipCats.has(n.category_id) && !n.video_url).length;
@@ -47,7 +48,7 @@ export default function Overview() {
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <PanelCard
           className="xl:col-span-2"
-          title="Votos por categoría"
+          title="Votos por categoría de clips"
           actions={
             <Link to="/admin/votaciones" className="btn-subtle !py-2 !text-[10px]">
               <BarChart3 className="h-3.5 w-3.5" /> Ver detalle
@@ -57,7 +58,7 @@ export default function Overview() {
           <VoteBars
             showAvatars={false}
             total={totalVotes}
-            rows={active.map((c) => ({ id: c.id, name: c.name, value: votesByCategory.get(c.id) ?? 0 }))}
+            rows={votable.map((c) => ({ id: c.id, name: c.name, value: votesByCategory.get(c.id) ?? 0 }))}
           />
         </PanelCard>
 
@@ -68,7 +69,7 @@ export default function Overview() {
               <div>
                 <p className="font-semibold">{settings.voting_open ? 'Votación general ABIERTA' : 'Votación general CERRADA'}</p>
                 <p className="text-xs text-snow/45">
-                  {openCount} de {active.length} categorías aceptan votos.
+                  {openCount} de {votable.length} categorías de clips aceptan votos. Las de comunidad no se votan.
                 </p>
               </div>
             </div>

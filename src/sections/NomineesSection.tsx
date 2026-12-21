@@ -23,7 +23,7 @@ export default function NomineesSection() {
 
   return (
     <section id="nominados" className="relative overflow-hidden py-20 sm:py-28">
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-forest/30 to-transparent" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-forest/15 to-transparent" />
       <div className="container-x">
         <SectionHeading eyebrow="Los nominados" title={<>Conocé a los <span className="text-neon-gradient">protagonistas</span></>}>
           Recorré cada categoría y descubrí quiénes compiten por el trofeo.

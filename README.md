@@ -41,6 +41,8 @@ En **SQL Editor → New query**, pegá y ejecutá (**Run**) estos archivos, **en
 
 Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 
+> **¿Ya habías ejecutado `01_schema.sql` antes de que la votación fuera solo de clips?** Ejecutá también [`supabase/04_votacion_solo_clips.sql`](supabase/04_votacion_solo_clips.sql). Actualiza `cast_vote` para que el servidor rechace votos a categorías que no sean de clips y cierra la votación de las de comunidad. Se puede ejecutar más de una vez.
+
 ### 2.3 Crear tu usuario de administrador
 1. **Authentication → Users → Add user → Create new user**: tu email y una contraseña fuerte. Marcá **Auto Confirm User**.
 2. Abrí [`supabase/03_make_admin.sql`](supabase/03_make_admin.sql), reemplazá `TU_EMAIL_AQUI@ejemplo.com` por ese email y ejecutalo. La consulta final tiene que mostrar tu email.
@@ -68,13 +70,13 @@ Andá a **http://localhost:5173/admin** e ingresá con el email y la contraseña
 
 ## 3. Publicar en internet
 
-El proyecto está listo para **Vercel** o **Netlify** (ya incluye `vercel.json` y `public/_redirects` para que `/admin` y `/categoria/...` funcionen al recargar).
+El proyecto está listo para **Netlify**. [`netlify.toml`](netlify.toml) ya define el build (`npm run build` → `dist`, Node 22), la redirección SPA (para que `/admin` y `/categoria/...` funcionen al recargar), los headers de seguridad y la caché de los archivos. También funciona en Vercel (`vercel.json`).
 
 1. Subí el proyecto a un repositorio de GitHub (el archivo `.env` está en `.gitignore`: no se sube).
-2. En Vercel: **Add New → Project** → importá el repo. Framework: **Vite**. Build: `npm run build`. Output: `dist`.
-3. En **Environment Variables** cargá `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
-4. Deploy. Si usás dominio propio, configuralo en Vercel.
-5. En Supabase → **Authentication → URL Configuration**, poné tu dominio en **Site URL**.
+2. En Netlify: **Add new project → Import an existing project** → elegí el repo. Los campos de build se completan solos desde `netlify.toml`.
+3. En **Project configuration → Environment variables** cargá `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (los mismos valores de tu `.env`). Son variables de **build**: si las agregás o cambiás después, hacé **Deploys → Trigger deploy → Clear cache and deploy site**.
+4. Deploy. Si usás dominio propio, configuralo en **Domain management**.
+5. En Supabase → **Authentication → URL Configuration**, poné la URL de Netlify (o tu dominio) en **Site URL**.
 
 > Los **Twitch Clips** solo se reproducen en `localhost` o en un dominio con **https** (Twitch exige el dominio del sitio como `parent`, y el código lo completa solo).
 
@@ -86,12 +88,12 @@ Todo se gestiona desde **`/admin`**:
 
 | Sección | Qué podés hacer |
 |---|---|
-| **Resumen** | Votos totales, votos por categoría y una lista de pendientes (fecha sin cargar, datos demo, clips sin video, ganadores sin elegir). |
-| **Categorías** | Crear, editar (nombre, descripción, ícono, tipo comunidad/clip, nombre de la estadística), reordenar, ocultar, abrir o cerrar la votación, eliminar. |
+| **Resumen** | Votos totales, votos por categoría de clips y una lista de pendientes (fecha sin cargar, datos demo, clips sin video, ganadores sin elegir). |
+| **Categorías** | Crear, editar (nombre, descripción, ícono, tipo comunidad/clip, nombre de la estadística), reordenar, ocultar, abrir o cerrar la votación (solo en categorías de clips), eliminar. |
 | **Nominados** | Agregar o editar participantes: categoría, nombre, avatar (subir o URL), descripción, estadística y video. Reordenar, duplicar en otra categoría, eliminar. |
 | **Videos** | Vista de todos los clips. **Cargar video** acepta MP4 (subida de hasta 50 MB o URL), YouTube o Twitch Clip. El tipo se detecta al pegar el link y se muestra una vista previa. La miniatura es opcional: en YouTube se toma sola. |
-| **Gestión de votaciones** | Total del evento, votos y % por nominado, ranking y gráficos por categoría, abrir o cerrar cada categoría, **cerrar todas**, reiniciar votos (por categoría o todos, escribiendo REINICIAR para confirmar), exportar a CSV. |
-| **Ganadores** | Elegís a mano el ganador de cada categoría (se muestra quién fue el más votado como referencia). **Ensayar** reproduce la animación sin publicar nada. **Revelar** publica el ganador en el sitio. También podés revelar u ocultar todos a la vez. |
+| **Gestión de votaciones** | Solo categorías de clips. Total del evento, votos y % por nominado, ranking y gráficos por categoría, abrir o cerrar cada categoría, **cerrar todas**, reiniciar votos (por categoría o todos, escribiendo REINICIAR para confirmar), exportar a CSV. |
+| **Ganadores** | Elegís a mano el ganador de cada categoría (en las de clips se muestra quién fue el más votado como referencia; las de comunidad no tienen votos y las elegís directamente). **Ensayar** reproduce la animación sin publicar nada. **Revelar** publica el ganador en el sitio. También podés revelar u ocultar todos a la vez. |
 | **Configuración** | Fecha y hora del evento (contador), nombre, año, subtítulo, textos de portada, "Sobre el evento" y footer, datos y foto del organizador, redes sociales, interruptor general de votación y **Eliminar datos de demostración**. |
 
 **Agregar un clip nuevo:** Videos → **Nuevo clip** (o **Cargar video** en uno existente) → pegá el link de YouTube o Twitch, o subí el MP4 → Guardar.
@@ -102,6 +104,7 @@ Todo se gestiona desde **`/admin`**:
 
 ## 5. Seguridad y privacidad de la votación
 
+- **Solo se votan los clips:** las categorías de comunidad y estadísticas no tienen votación del público; el ganador lo elige el organizador. Lo controla el servidor: `cast_vote()` rechaza cualquier voto a una categoría que no sea de tipo clip, aunque alguien llame a la API directamente.
 - **Votos solo por el servidor:** el sitio llama a la función `cast_vote()` (RPC). Esa función valida que la votación esté abierta (en general y en la categoría), que la categoría esté activa y que el nominado pertenezca a ella. La tabla `votes` no acepta inserciones directas.
 - **Un voto por categoría:** cada navegador genera un identificador anónimo aleatorio (localStorage + cookie propia). El servidor no lo guarda en claro: guarda `sha256(identificador + secreto del servidor)`, con una restricción única por categoría.
 - **No alcanza con borrar el navegador:** hay además un **rate limiting por conexión**: como máximo 12 votos aceptados por categoría y por día desde la misma conexión, y 90 intentos cada 10 minutos. La conexión se guarda solo como **hash con sal diaria**, en una tabla separada que **no está vinculada a los votos** y se borra a las 48 h. Los límites se ajustan al principio de `cast_vote` en `01_schema.sql`.
@@ -121,6 +124,7 @@ supabase/
   01_schema.sql        Tablas, RLS, cast_vote, funciones admin, storage
   02_seed.sql          12 categorías + nominados DEMO
   03_make_admin.sql    Da permisos de administrador a tu usuario
+  04_votacion_solo_clips.sql  Migración: votación solo para categorías de clips
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
   context/             Datos públicos y votos del visitante
@@ -136,9 +140,12 @@ src/
 
 ## 7. Detalles de experiencia
 
-- Intro animada (una vez por sesión, se puede saltear) y trofeo central con iluminación.
+- **Logo del canal:** poné el archivo en `src/assets/logo.png` (o `.webp` / `.svg`) y volvé a compilar. Aparece en la barra superior, la portada, la intro, "Sobre el evento", el footer y el login del panel. Si no está, se muestra un trofeo.
+- Paleta del canal: `#101110` fondo, `#2A783A` / `#519A5E` verdes, `#FFFFFF` y `#878787` textos. Está definida en `tailwind.config.js`.
+
+- Intro animada corta (una vez por día, se puede saltear) y trofeo central con iluminación.
 - Contador regresivo configurable ("MUY PRONTO" si no hay fecha; "¡La ceremonia ya comenzó!" al llegar la hora).
 - Sonidos de ceremonia **desactivados por defecto** (botón de parlante en la barra superior).
 - Respeta "reducir movimiento" del sistema operativo. Las partículas se pausan fuera de pantalla.
 - Reproductores con carga diferida: los iframes de YouTube o Twitch se crean recién al tocar play (YouTube en modo `nocookie`).
-- Progreso personal de votación ("votaste en X de 12"), que solo ve cada visitante.
+- Progreso personal de votación ("votaste en X de 4" clips), que solo ve cada visitante.

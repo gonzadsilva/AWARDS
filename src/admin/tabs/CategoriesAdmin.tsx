@@ -147,10 +147,16 @@ function CategoryForm({ initial, onClose }: { initial: Draft; onClose: () => voi
           <span className="text-sm">Visible en el sitio</span>
           <Toggle checked={d.is_active} onChange={(v) => set('is_active', v)} />
         </label>
-        <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
-          <span className="text-sm">Votación abierta</span>
-          <Toggle checked={d.voting_open} onChange={(v) => set('voting_open', v)} />
-        </label>
+        {d.kind === 'clip' ? (
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
+            <span className="text-sm">Votación abierta</span>
+            <Toggle checked={d.voting_open} onChange={(v) => set('voting_open', v)} />
+          </label>
+        ) : (
+          <p className="rounded-xl border border-white/10 p-3 text-xs text-snow/50">
+            Las categorías de comunidad no se votan: el ganador lo elegís vos en “Ganadores”.
+          </p>
+        )}
       </div>
       <div className="flex justify-end gap-2 border-t border-white/5 pt-5">
         <button type="button" className="btn-subtle" onClick={onClose} disabled={busy}>
@@ -265,7 +271,7 @@ export default function CategoriesAdmin() {
                 <p className="truncate font-semibold">{c.name}</p>
                 <p className="text-xs text-snow/40">
                   {c.kind === 'clip' ? 'Clips' : 'Comunidad'} · {nominees.filter((n) => n.category_id === c.id).length} nominados ·{' '}
-                  {(votesByCategory.get(c.id) ?? 0).toLocaleString('es-AR')} votos
+                  {c.kind === 'clip' ? `${(votesByCategory.get(c.id) ?? 0).toLocaleString('es-AR')} votos` : 'sin votación'}
                 </p>
               </div>
             </div>
@@ -274,14 +280,16 @@ export default function CategoriesAdmin() {
                 <Toggle checked={c.is_active} onChange={(v) => void patch(c.id, { is_active: v }, v ? 'Categoría visible.' : 'Categoría oculta.')} label="Visible" />
                 Visible
               </label>
-              <label className="flex items-center gap-2 text-xs text-snow/60">
-                <Toggle
-                  checked={c.voting_open}
-                  onChange={(v) => void patch(c.id, { voting_open: v }, v ? 'Votación abierta.' : 'Votación cerrada.')}
-                  label="Votación"
-                />
-                Votación
-              </label>
+              {c.kind === 'clip' && (
+                <label className="flex items-center gap-2 text-xs text-snow/60">
+                  <Toggle
+                    checked={c.voting_open}
+                    onChange={(v) => void patch(c.id, { voting_open: v }, v ? 'Votación abierta.' : 'Votación cerrada.')}
+                    label="Votación"
+                  />
+                  Votación
+                </label>
+              )}
               <button className="btn-subtle !p-2.5" onClick={() => setEditing({ ...c, stat_label: c.stat_label ?? '' })} aria-label="Editar">
                 <Pencil className="h-4 w-4" />
               </button>

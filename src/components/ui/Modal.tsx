@@ -57,7 +57,7 @@ export default function Modal({ open, onClose, children, title, size = 'md', loc
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-md" onClick={() => !locked && onClose()} />
+          <div className="absolute inset-0 bg-black/80" onClick={() => !locked && onClose()} />
           <motion.div
             ref={panelRef}
             role="dialog"
@@ -68,10 +68,10 @@ export default function Modal({ open, onClose, children, title, size = 'md', loc
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className={`relative max-h-[92dvh] w-full ${SIZES[size]} overflow-y-auto rounded-t-3xl border border-neon/20 bg-graphite shadow-[0_0_80px_rgba(57,255,20,0.12)] outline-none sm:rounded-3xl ${className}`}
+            className={`relative max-h-[92dvh] w-full ${SIZES[size]} overflow-y-auto rounded-t-3xl border border-neon/20 bg-graphite shadow-[0_0_80px_rgba(81,154,94,0.12)] outline-none sm:rounded-3xl ${className}`}
           >
             {(title || !hideClose) && (
-              <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/5 bg-graphite/95 px-5 py-4 backdrop-blur sm:px-6">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/5 bg-graphite px-5 py-4 sm:px-6">
                 <h2 className="font-display text-sm font-bold uppercase tracking-[0.12em] text-snow">{title}</h2>
                 {!hideClose && (
                   <button

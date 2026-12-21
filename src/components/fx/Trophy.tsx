@@ -11,15 +11,14 @@ export default function Trophy({
   glow?: boolean;
 }) {
   const id = useId().replace(/:/g, '');
+  // Metal verde (paleta del canal) o platino (blanco + gris) para los ganadores.
   const stops =
     variant === 'gold'
-      ? ['#5a3d04', '#B8860B', '#F5C542', '#FFF6D6', '#F5C542', '#8a6208']
-      : ['#062b0e', '#1f8f0b', '#39FF14', '#E4FFDB', '#39FF14', '#14610a'];
-  const accent = variant === 'gold' ? '#FFF3C4' : '#D8FFCC';
-  const shadow =
-    variant === 'gold'
-      ? 'drop-shadow(0 0 22px rgba(245,197,66,.55)) drop-shadow(0 0 60px rgba(245,197,66,.25))'
-      : 'drop-shadow(0 0 22px rgba(57,255,20,.55)) drop-shadow(0 0 60px rgba(57,255,20,.25))';
+      ? ['#3b3c3b', '#878787', '#FFFFFF', '#FFFFFF', '#878787', '#3b3c3b']
+      : ['#173d20', '#2A783A', '#519A5E', '#FFFFFF', '#519A5E', '#2A783A'];
+  const accent = '#FFFFFF';
+  // Un solo drop-shadow corto: el brillo grande lo dan fondos con gradiente (más baratos).
+  const shadow = variant === 'gold' ? 'drop-shadow(0 0 16px rgba(255,255,255,.35))' : 'drop-shadow(0 0 16px rgba(81,154,94,.5))';
 
   return (
     <svg

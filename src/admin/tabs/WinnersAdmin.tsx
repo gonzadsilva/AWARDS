@@ -88,9 +88,9 @@ export default function WinnersAdmin() {
       <div className="grid gap-4 xl:grid-cols-2">
         {categories.map((c) => {
           const w = winners.find((x) => x.category_id === c.id);
-          const list = nominees
-            .filter((n) => n.category_id === c.id)
-            .sort((a, b) => (votesByNominee.get(b.id) ?? 0) - (votesByNominee.get(a.id) ?? 0));
+          const voted = c.kind === 'clip';
+          const inCat = nominees.filter((n) => n.category_id === c.id);
+          const list = voted ? inCat.sort((a, b) => (votesByNominee.get(b.id) ?? 0) - (votesByNominee.get(a.id) ?? 0)) : inCat;
           const top = list.length ? votesByNominee.get(list[0].id) ?? 0 : 0;
           const total = votesByCategory.get(c.id) ?? 0;
           const winner = list.find((n) => n.id === w?.nominee_id) ?? null;
@@ -151,12 +151,16 @@ export default function WinnersAdmin() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-sm font-semibold">{n.name}</span>
-                            {top > 0 && v === top && (
+                            {voted && top > 0 && v === top && (
                               <span className="chip border-neon/40 bg-neon/10 !px-1.5 !py-0.5 !text-[8px] text-neon">Más votado</span>
                             )}
                           </span>
                           <span className="text-xs text-snow/45">
-                            {v.toLocaleString('es-AR')} votos · {total ? ((v / total) * 100).toFixed(1) : '0.0'}%
+                            {voted
+                              ? `${v.toLocaleString('es-AR')} votos · ${total ? ((v / total) * 100).toFixed(1) : '0.0'}%`
+                              : n.stat_value
+                                ? `${n.stat_value}${c.stat_label ? ` ${c.stat_label}` : ''}`
+                                : 'Sin votación · elección directa'}
                           </span>
                         </span>
                         {selected ? (

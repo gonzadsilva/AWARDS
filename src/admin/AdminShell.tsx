@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { BarChart3, Crown, ExternalLink, Film, LayoutDashboard, LayoutGrid, LogOut, RotateCcw, Settings, Trophy, Users } from 'lucide-react';
+import { BarChart3, Crown, ExternalLink, Film, LayoutDashboard, LayoutGrid, LogOut, RotateCcw, Settings, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import BrandLogo from '../components/BrandLogo';
 import { AdminDataProvider, useAdmin } from './AdminData';
 import Spinner from '../components/ui/Spinner';
 import Overview from './tabs/Overview';
@@ -55,9 +56,7 @@ export default function AdminShell({ email }: { email: string }) {
         {/* Barra lateral (desktop) */}
         <aside className="sticky top-0 hidden h-dvh flex-col border-r border-white/5 bg-graphite/40 p-5 lg:flex">
           <div className="flex items-center gap-2.5 px-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-neon/40 bg-neon/10 text-neon">
-              <Trophy className="h-4 w-4" />
-            </span>
+            <BrandLogo className="h-10" />
             <div>
               <p className="font-display text-xs font-extrabold uppercase">
                 LuKaQuu <span className="text-neon">Awards</span>
@@ -73,7 +72,7 @@ export default function AdminShell({ email }: { email: string }) {
                 end={end}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                    isActive ? 'bg-neon/10 text-neon shadow-[inset_2px_0_0_#39FF14]' : 'text-snow/60 hover:bg-white/5 hover:text-snow'
+                    isActive ? 'bg-neon/10 text-neon shadow-[inset_2px_0_0_#519A5E]' : 'text-snow/60 hover:bg-white/5 hover:text-snow'
                   }`
                 }
               >
@@ -95,7 +94,7 @@ export default function AdminShell({ email }: { email: string }) {
         </aside>
 
         {/* Cabecera (móvil) */}
-        <div className="sticky top-0 z-30 border-b border-white/5 bg-abyss/90 backdrop-blur lg:hidden">
+        <div className="sticky top-0 z-30 border-b border-white/5 bg-abyss lg:hidden">
           <div className="flex items-center justify-between px-4 py-3">
             <p className="font-display text-xs font-extrabold uppercase">
               Panel <span className="text-neon">LuKaQuu</span>
