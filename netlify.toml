@@ -5,6 +5,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Valores PÚBLICOS de Supabase (la clave publishable viaja igual en el JS del sitio;
+  # la seguridad la dan las políticas RLS). NUNCA poner acá la clave secret / service_role.
+  VITE_SUPABASE_URL = "https://gapvvtpjzblcncpweatv.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_VTXN2DyfzWNDj_FplKxi6A_kdnjI7aj"
 
 # SPA: todas las rutas (/categoria/..., /admin) sirven index.html
 [[redirects]]
