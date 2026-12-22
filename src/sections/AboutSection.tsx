@@ -3,6 +3,7 @@ import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Avatar from '../components/ui/Avatar';
 import Trophy from '../components/fx/Trophy';
 import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
+import { DEVELOPER_NAME } from '../lib/credits';
 import { useData } from '../context/DataContext';
 
 export default function AboutSection() {
@@ -26,7 +27,7 @@ export default function AboutSection() {
             </div>
             <div className="mt-10 grid grid-cols-3 gap-3">
               {[
-                [categories.length, 'Categorías'],
+                [categories.filter((c) => c.kind !== 'mods').length, 'Premios'],
                 [nominees.length, 'Nominados'],
                 [1, 'Noche'],
               ].map(([n, l]) => (
@@ -60,9 +61,14 @@ export default function AboutSection() {
                   </div>
                 </div>
                 {settings.organizer_bio && <p className="mt-6 text-sm leading-relaxed text-snow/65">{settings.organizer_bio}</p>}
-                <p className="mt-8 border-t border-white/10 pt-6 font-display text-sm font-bold uppercase tracking-[0.15em] text-snow">
-                  Organizado por <span className="text-neon">{settings.organizer_name}</span>
-                </p>
+                <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 font-display text-sm font-bold uppercase tracking-[0.15em] text-snow sm:flex-row sm:items-center sm:justify-between">
+                  <p>
+                    Organizado por <span className="text-neon">{settings.organizer_name}</span>
+                  </p>
+                  <p className="text-snow/70">
+                    Desarrollado por <span className="text-neon">{DEVELOPER_NAME}</span>
+                  </p>
+                </div>
               </div>
             </div>
           </FadeIn>

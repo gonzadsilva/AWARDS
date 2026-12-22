@@ -87,18 +87,19 @@ export default function Particles({
       ctx.globalAlpha = 1;
     };
 
-    // ~30 cuadros por segundo: suficiente para un movimiento lento y la mitad de trabajo.
+    // Un dibujo por cada refresco de pantalla (60, 144, 165 Hz…), con paso por
+    // tiempo: la velocidad es la misma en cualquier monitor y el movimiento no
+    // se ve "a saltos" (limitarlo a 30 fps se notaba como lag en pantallas rápidas).
     let lastT = 0;
     const loop = (t: number) => {
-      if (t - lastT >= 32) {
-        draw(lastT ? Math.min((t - lastT) / 16.7, 4) : 1);
-        lastT = t;
-      }
+      draw(lastT ? Math.min((t - lastT) / 16.7, 4) : 1);
+      lastT = t;
       if (!reduce && visible && document.visibilityState === 'visible') raf = requestAnimationFrame(loop);
     };
 
     const start = () => {
       cancelAnimationFrame(raf);
+      lastT = 0;
       raf = requestAnimationFrame(loop);
     };
 

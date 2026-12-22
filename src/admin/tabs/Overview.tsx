@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Crown, Film, FlaskConical, LayoutGrid, Lock, Unlock, Users, Vote } from 'lucide-react';
 import { useAdmin } from '../AdminData';
+import { hasWinner, isVotableCategory } from '../../lib/categoryKinds';
 import { PageTitle, PanelCard } from '../ui';
 import VoteBars from '../VoteBars';
 
@@ -20,19 +21,21 @@ function Stat({ label, value, Icon, sub }: { label: string; value: React.ReactNo
 export default function Overview() {
   const { settings, categories, nominees, winners, totalVotes, votesByCategory } = useAdmin();
   const active = categories.filter((c) => c.is_active);
-  const votable = active.filter((c) => c.kind === 'clip');
+  const votable = active.filter(isVotableCategory);
+  const awards = active.filter(hasWinner);
   const openCount = votable.filter((c) => c.voting_open).length;
   const demo = nominees.filter((n) => n.is_demo).length;
   const clipCats = new Set(categories.filter((c) => c.kind === 'clip').map((c) => c.id));
   const clipsWithoutVideo = nominees.filter((n) => clipCats.has(n.category_id) && !n.video_url).length;
-  const chosen = winners.filter((w) => w.nominee_id).length;
-  const revealed = winners.filter((w) => w.revealed && w.nominee_id).length;
+  const awardIds = new Set(awards.map((c) => c.id));
+  const chosen = winners.filter((w) => w.nominee_id && awardIds.has(w.category_id)).length;
+  const revealed = winners.filter((w) => w.revealed && w.nominee_id && awardIds.has(w.category_id)).length;
 
   const todo: Array<{ text: string; to: string }> = [];
   if (!settings.event_date) todo.push({ text: 'Configurar la fecha del evento (el contador muestra "MUY PRONTO").', to: '/admin/configuracion' });
   if (demo) todo.push({ text: `Hay ${demo} nominados de demostración. Reemplazalos o eliminalos.`, to: '/admin/nominados' });
   if (clipsWithoutVideo) todo.push({ text: `${clipsWithoutVideo} nominados de categorías de clips no tienen video.`, to: '/admin/videos' });
-  if (chosen < active.length) todo.push({ text: `Faltan elegir ${active.length - chosen} ganadores.`, to: '/admin/ganadores' });
+  if (chosen < awards.length) todo.push({ text: `Faltan elegir ${awards.length - chosen} ganadores.`, to: '/admin/ganadores' });
 
   return (
     <>
@@ -42,13 +45,13 @@ export default function Overview() {
         <Stat label="Votos totales" value={totalVotes.toLocaleString('es-AR')} Icon={Vote} sub="Privado: solo vos lo ves" />
         <Stat label="Categorías activas" value={active.length} Icon={LayoutGrid} sub={`${categories.length} en total`} />
         <Stat label="Nominados" value={nominees.length} Icon={Users} sub={demo ? `${demo} de demostración` : 'Todos reales'} />
-        <Stat label="Ganadores revelados" value={`${revealed}/${active.length}`} Icon={Crown} sub={`${chosen} elegidos`} />
+        <Stat label="Ganadores revelados" value={`${revealed}/${awards.length}`} Icon={Crown} sub={`${chosen} elegidos`} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <PanelCard
           className="xl:col-span-2"
-          title="Votos por categoría de clips"
+          title="Votos por categoría votable"
           actions={
             <Link to="/admin/votaciones" className="btn-subtle !py-2 !text-[10px]">
               <BarChart3 className="h-3.5 w-3.5" /> Ver detalle
@@ -69,7 +72,7 @@ export default function Overview() {
               <div>
                 <p className="font-semibold">{settings.voting_open ? 'Votación general ABIERTA' : 'Votación general CERRADA'}</p>
                 <p className="text-xs text-snow/45">
-                  {openCount} de {votable.length} categorías de clips aceptan votos. Las de comunidad no se votan.
+                  {openCount} de {votable.length} categorías votables (contenido y menciones) aceptan votos. Los datos de la comunidad y los moderadores no se votan.
                 </p>
               </div>
             </div>

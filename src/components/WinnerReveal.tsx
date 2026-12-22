@@ -9,6 +9,7 @@ import Avatar from './ui/Avatar';
 import VideoPlayer from './VideoPlayer';
 import { CategoryIcon } from '../lib/icons';
 import { playSound } from '../lib/sound';
+import { lockScroll, unlockScroll } from '../lib/smoothScroll';
 import type { Category, Nominee } from '../lib/types';
 
 /**
@@ -47,10 +48,12 @@ export default function WinnerReveal({
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    lockScroll();
     return () => {
       clearTimeout(t);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
+      unlockScroll();
     };
   }, [open, run]);
 
@@ -61,6 +64,7 @@ export default function WinnerReveal({
     <AnimatePresence>
       {open && (
         <motion.div
+          data-lenis-prevent
           className="fixed inset-0 z-[90] overflow-y-auto bg-[#0a0b0a]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

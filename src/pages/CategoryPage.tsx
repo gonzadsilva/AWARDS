@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { CategoryIcon } from '../lib/icons';
-import { isVotableCategory, useCategoryVoting } from '../lib/voteState';
+import { hasWinner, isVotableCategory, useCategoryVoting } from '../lib/voteState';
+import { KIND_INFO } from '../lib/categoryKinds';
 import { useVotes } from '../context/VotesContext';
 import NomineeCard from '../components/NomineeCard';
 import VoteDialog from '../components/VoteDialog';
@@ -70,7 +71,7 @@ export default function CategoryPage() {
                   <div>
                     <p className="eyebrow">Categoría {num}</p>
                     <p className="text-xs text-snow/45">
-                      {category.kind === 'clip' ? 'Clips' : 'Comunidad & estadísticas'} · {nominees.length} nominados
+                      {KIND_INFO[category.kind].group} · {nominees.length} {category.kind === 'mods' ? 'moderadores' : category.kind === 'clip' ? 'clips' : 'nominados'}
                     </p>
                   </div>
                 </div>
@@ -83,9 +84,13 @@ export default function CategoryPage() {
 
             {/* Estado de votación */}
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              {!votable ? (
+              {category.kind === 'mods' ? (
+                <span className="chip border-neon/30 bg-neon/5 text-snow/80">
+                  <Heart className="h-3 w-3 text-neon" /> Mención especial · sin votación ni ganador: un reconocimiento para todo el equipo
+                </span>
+              ) : !votable ? (
                 <span className="chip border-white/15 bg-white/5 text-snow/70">
-                  <Crown className="h-3 w-3 text-neon" /> Sin votación del público · el ganador lo elige {settings.organizer_name}
+                  <Crown className="h-3 w-3 text-neon" /> Sin votación · se anuncia directo con el dato
                 </span>
               ) : previewMode ? (
                 <span className="chip border-amber-400/40 bg-amber-400/10 text-amber-300">Votación pendiente de configuración</span>
@@ -109,7 +114,7 @@ export default function CategoryPage() {
               )}
             </div>
 
-            {winnerNominee && (
+            {winnerNominee && hasWinner(category) && (
               <button
                 onClick={() => setRevealOpen(true)}
                 className="mt-6 flex w-full items-center gap-4 rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/15 to-transparent p-4 text-left shadow-gold transition hover:-translate-y-0.5 sm:w-auto sm:pr-8"
@@ -131,7 +136,11 @@ export default function CategoryPage() {
           ) : (
             <div
               className={`grid gap-5 ${
-                category.kind === 'clip' ? 'md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                category.kind === 'clip'
+                  ? 'md:grid-cols-2'
+                  : category.kind === 'mods'
+                    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
               }`}
             >
               {nominees.map((n, i) => (

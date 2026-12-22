@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowUpRight, Check, Crown, Lock, Play, Users, Vote } from 'lucide-react';
 import { CategoryIcon } from '../lib/icons';
 import { autoThumbnail } from '../lib/video';
-import { useCategoryVoting } from '../lib/voteState';
+import { isVotableCategory, useCategoryVoting } from '../lib/voteState';
 import { useData } from '../context/DataContext';
 import Avatar from './ui/Avatar';
 import type { Category } from '../lib/types';
@@ -35,6 +35,7 @@ export default function CategoryCard({ category, number, index }: { category: Ca
   const nominees = nomineesByCategory.get(category.id) ?? [];
   const num = String(number).padStart(2, '0');
   const url = `/categoria/${category.slug}`;
+  const votable = isVotableCategory(category);
 
   if (category.kind === 'clip') {
     const thumbs = nominees
@@ -43,10 +44,10 @@ export default function CategoryCard({ category, number, index }: { category: Ca
       .slice(0, 4) as string[];
     return (
       <motion.article
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ delay: (index % 2) * 0.08, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        viewport={{ once: true, margin: '0px 0px 80px 0px' }}
+        transition={{ delay: (index % 2) * 0.04, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="card card-hover group overflow-hidden"
       >
         <Link to={url} className="relative block aspect-[16/8] overflow-hidden" aria-label={`Ver clips de ${category.name}`}>
@@ -74,7 +75,7 @@ export default function CategoryCard({ category, number, index }: { category: Ca
         <div className="p-5 sm:p-6">
           <div className="flex items-center gap-2 text-neon">
             <CategoryIcon name={category.icon} className="h-4 w-4" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Clip · {nominees.length} nominados</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Terna de contenido · {nominees.length} clips</span>
           </div>
           <h3 className="mt-2 font-display text-xl font-extrabold uppercase leading-tight tracking-tight">{category.name}</h3>
           <p className="mt-2 line-clamp-2 text-sm text-snow/55">{category.description}</p>
@@ -93,10 +94,10 @@ export default function CategoryCard({ category, number, index }: { category: Ca
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ delay: (index % 4) * 0.06, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, margin: '0px 0px 80px 0px' }}
+      transition={{ delay: (index % 4) * 0.03, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="card card-hover group flex flex-col overflow-hidden p-5 sm:p-6"
     >
       <div className="flex items-start justify-between gap-3">
@@ -119,15 +120,30 @@ export default function CategoryCard({ category, number, index }: { category: Ca
             <Users className="h-3.5 w-3.5" /> {nominees.length}
           </span>
         </div>
-        <span className="chip shrink-0 whitespace-nowrap !px-2.5 border-white/10 bg-white/5 text-mist" title="Esta categoría no se vota: el ganador lo elige el organizador">
-          <Crown className="h-3 w-3" /> Sin votación
-        </span>
+        {votable ? (
+          <StatusChip category={category} />
+        ) : (
+          <span className="chip shrink-0 whitespace-nowrap !px-2.5 border-white/10 bg-white/5 text-mist" title="Esta categoría no se vota: se anuncia directo con el dato">
+            <Crown className="h-3 w-3" /> Sin votación
+          </span>
+        )}
       </div>
 
       <div className="mt-5 border-t border-white/5 pt-5">
-        <Link to={url} className="btn-ghost w-full !px-2 !py-2.5 !text-[10px]">
-          Ver nominados <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
+        {votable ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Link to={url} className="btn-ghost !px-2 !py-2.5 !text-[10px]">
+              Nominados
+            </Link>
+            <Link to={`${url}#votar`} className="btn-neon !px-2 !py-2.5 !text-[10px]">
+              <Vote className="h-3.5 w-3.5" /> Votar
+            </Link>
+          </div>
+        ) : (
+          <Link to={url} className="btn-ghost w-full !px-2 !py-2.5 !text-[10px]">
+            Ver nominados <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
       </div>
     </motion.article>
   );

@@ -1,6 +1,7 @@
 import { Instagram, MessageCircle, Music2, Twitch, Twitter, Youtube, Tv } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import BrandLogo from '../BrandLogo';
+import { DEVELOPER_NAME } from '../../lib/credits';
 import type { Socials } from '../../lib/types';
 import { NAV_ITEMS, useGoToSection } from './Navbar';
 
@@ -45,6 +46,9 @@ export default function Footer() {
             </div>
             <p className="mt-4 text-sm text-snow/50">
               Organizado por <span className="font-semibold text-snow">{settings.organizer_name}</span>
+            </p>
+            <p className="mt-1 text-sm text-snow/50">
+              Desarrollado por <span className="font-semibold text-snow">{DEVELOPER_NAME}</span>
             </p>
             <p className="mt-1 text-sm text-snow/50">Edición {settings.event_year}</p>
           </div>

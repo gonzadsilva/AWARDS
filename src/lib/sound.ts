@@ -5,9 +5,11 @@
 import { useSyncExternalStore } from 'react';
 
 const KEY = 'lkq_sound_on';
+// Sin botón de volumen en el sitio: los sonidos quedan siempre apagados.
+// (Se borra la preferencia vieja por si alguien los había activado antes.)
 let enabled = false;
 try {
-  enabled = localStorage.getItem(KEY) === '1';
+  localStorage.removeItem(KEY);
 } catch {
   /* ignore */
 }

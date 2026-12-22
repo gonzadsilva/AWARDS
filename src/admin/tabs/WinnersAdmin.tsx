@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Crown, Eye, EyeOff, Play, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { hasWinner, isVotableCategory } from '../../lib/categoryKinds';
 import { CategoryIcon } from '../../lib/icons';
 import type { Category, Nominee } from '../../lib/types';
 import Avatar from '../../components/ui/Avatar';
@@ -9,7 +10,9 @@ import { useAdmin } from '../AdminData';
 import { PageTitle, PanelCard, Toggle, errMsg, useConfirm, useToast } from '../ui';
 
 export default function WinnersAdmin() {
-  const { settings, categories, nominees, winners, votesByNominee, votesByCategory, reload } = useAdmin();
+  const { settings, categories: allCategories, nominees, winners, votesByNominee, votesByCategory, reload } = useAdmin();
+  // Los moderadores reciben un agradecimiento en bloque: no tienen ganador.
+  const categories = allCategories.filter(hasWinner);
   const toast = useToast();
   const confirm = useConfirm();
   const [saving, setSaving] = useState<string | null>(null);
@@ -88,7 +91,7 @@ export default function WinnersAdmin() {
       <div className="grid gap-4 xl:grid-cols-2">
         {categories.map((c) => {
           const w = winners.find((x) => x.category_id === c.id);
-          const voted = c.kind === 'clip';
+          const voted = isVotableCategory(c);
           const inCat = nominees.filter((n) => n.category_id === c.id);
           const list = voted ? inCat.sort((a, b) => (votesByNominee.get(b.id) ?? 0) - (votesByNominee.get(a.id) ?? 0)) : inCat;
           const top = list.length ? votesByNominee.get(list[0].id) ?? 0 : 0;

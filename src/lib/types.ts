@@ -1,4 +1,10 @@
-export type CategoryKind = 'community' | 'clip';
+/**
+ * community: dato de Kick/bot, se anuncia directo (sin votación).
+ * clip:      ternas de contenido, vota la comunidad.
+ * mention:   menciones especiales (personas nominadas), vota la comunidad.
+ * mods:      agradecimiento a los moderadores: sin votación ni ganador.
+ */
+export type CategoryKind = 'community' | 'clip' | 'mention' | 'mods';
 export type VideoType = 'mp4' | 'youtube' | 'twitch';
 
 export interface Socials {

@@ -8,8 +8,8 @@ import { CategoryIcon } from '../lib/icons';
 import { isVotableCategory } from '../lib/voteState';
 
 const STEPS = [
-  { Icon: MousePointerClick, title: 'Elegí una categoría de clips', text: 'Gracioso, fail, susto o troll del año.' },
-  { Icon: Trophy, title: 'Mirá los clips', text: 'Reproducilos acá mismo, sin salir del sitio.' },
+  { Icon: MousePointerClick, title: 'Elegí una categoría', text: 'Las ternas de contenido y las menciones especiales.' },
+  { Icon: Trophy, title: 'Mirá a los nominados', text: 'Los clips se reproducen acá mismo, sin salir del sitio.' },
   { Icon: Check, title: 'Confirmá tu voto', text: 'Un voto por categoría. No se puede cambiar.' },
 ];
 
@@ -23,7 +23,7 @@ const PRIVACY = [
 export default function VotingSection() {
   const { categories: allCategories, settings, previewMode } = useData();
   const { myVotes } = useVotes();
-  // Solo se votan las categorías de clips.
+  // Se votan las ternas de contenido y las menciones especiales.
   const categories = allCategories.filter(isVotableCategory);
   const voted = categories.filter((c) => myVotes.has(c.id)).length;
   const total = categories.length;
@@ -35,8 +35,8 @@ export default function VotingSection() {
     <section id="votaciones" className="relative py-20 sm:py-28">
       <div className="container-x">
         <SectionHeading eyebrow="Votaciones" title={<>Tu voto, <span className="text-neon-gradient">anónimo</span> y seguro</>}>
-          La comunidad vota los <strong className="text-snow">{total} premios de clips</strong>. Los premios de comunidad y
-          estadísticas los define el organizador, que también tiene la decisión final de cada premio.
+          La comunidad vota <strong className="text-snow">{total} premios</strong>: las ternas de contenido y las menciones
+          especiales. Los datos de la comunidad se anuncian directo con el dato.
         </SectionHeading>
 
         {!settings.voting_open && (
@@ -114,14 +114,14 @@ export default function VotingSection() {
                   <p className="eyebrow">Tu progreso</p>
                   <p className="mt-2 font-display text-lg font-bold uppercase leading-tight">
                     {voted === total && total > 0
-                      ? '¡Votaste todos los clips!'
-                      : `Te ${total - voted === 1 ? 'falta 1 categoría' : `faltan ${total - voted} categorías`} de clips`}
+                      ? '¡Votaste en todas las categorías!'
+                      : `Te ${total - voted === 1 ? 'falta 1 categoría' : `faltan ${total - voted} categorías`} por votar`}
                   </p>
                   <p className="mt-1 text-xs text-snow/45">Solo vos ves esta información.</p>
                 </div>
               </div>
 
-              <ul className="mt-6 max-h-80 space-y-1.5 overflow-y-auto pr-1">
+              <ul data-lenis-prevent className="mt-6 max-h-80 space-y-1.5 overflow-y-auto pr-1">
                 {categories.map((c) => {
                   const done = myVotes.has(c.id);
                   const closed = !settings.voting_open || !c.voting_open;

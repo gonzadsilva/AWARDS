@@ -9,9 +9,12 @@ import { useData } from '../context/DataContext';
 import { CategoryIcon } from '../lib/icons';
 import { autoThumbnail } from '../lib/video';
 import { playSound } from '../lib/sound';
+import { isVotableCategory } from '../lib/categoryKinds';
 
 export default function NomineesSection() {
-  const { categories, nomineesByCategory } = useData();
+  const { categories: allCategories, nomineesByCategory } = useData();
+  // Los moderadores se muestran en su propio bloque de agradecimiento.
+  const categories = allCategories.filter((c) => c.kind !== 'mods');
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,7 +76,7 @@ export default function NomineesSection() {
                     <p className="mt-1 max-w-2xl text-sm text-snow/55">{cat.description}</p>
                   </div>
                   <Link to={`/categoria/${cat.slug}`} className="btn-neon shrink-0 !py-2.5">
-                    Ver y votar <ArrowRight className="h-4 w-4" />
+                    {isVotableCategory(cat) ? 'Ver y votar' : 'Ver categoría'} <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
 

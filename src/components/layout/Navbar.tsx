@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Volume2, VolumeX, X } from 'lucide-react';
-import { setSoundEnabled, useSoundEnabled } from '../../lib/sound';
+import { Menu, X } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import BrandLogo from '../BrandLogo';
+import { scrollToTarget } from '../../lib/smoothScroll';
 
 export const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
@@ -22,30 +22,13 @@ export function useGoToSection() {
     if (pathname === '/') {
       const el = document.getElementById(id);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToTarget(el);
         history.replaceState(null, '', id === 'inicio' ? '/' : `/#${id}`);
         return;
       }
     }
     navigate(id === 'inicio' ? '/' : `/#${id}`);
   };
-}
-
-export function SoundToggle({ className = '' }: { className?: string }) {
-  const on = useSoundEnabled();
-  return (
-    <button
-      onClick={() => setSoundEnabled(!on)}
-      className={`grid h-10 w-10 place-items-center rounded-xl border transition ${
-        on ? 'border-neon/50 bg-neon/10 text-neon shadow-neon' : 'border-white/10 text-snow/50 hover:text-snow'
-      } ${className}`}
-      aria-pressed={on}
-      aria-label={on ? 'Desactivar sonidos de la ceremonia' : 'Activar sonidos de la ceremonia'}
-      title={on ? 'Sonidos activados' : 'Sonidos desactivados'}
-    >
-      {on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-    </button>
-  );
 }
 
 export default function Navbar() {
@@ -126,7 +109,6 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2">
-            <SoundToggle />
             <button onClick={() => click('categorias')} className="btn-neon hidden !px-4 !py-2.5 sm:inline-flex">
               Ver categorías
             </button>

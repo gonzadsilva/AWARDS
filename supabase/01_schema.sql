@@ -88,7 +88,7 @@ create table if not exists public.categories (
   name         text not null check (char_length(name) between 2 and 120),
   description  text not null default '',
   icon         text not null default 'Trophy',
-  kind         text not null default 'community' check (kind in ('community', 'clip')),
+  kind         text not null default 'community' check (kind in ('community', 'clip', 'mention', 'mods')),
   stat_label   text,
   sort_order   integer not null default 0,
   is_active    boolean not null default true,
@@ -97,6 +97,11 @@ create table if not exists public.categories (
   updated_at   timestamptz not null default now()
 );
 create index if not exists categories_sort_idx on public.categories (sort_order);
+-- Tipos de categoría (idempotente, también actualiza bases creadas antes):
+--   community = dato de la comunidad (sin votación) · clip = terna de contenido (se vota)
+--   mention   = mención especial (se vota)          · mods = agradecimiento a moderadores (sin votación ni ganador)
+alter table public.categories drop constraint if exists categories_kind_check;
+alter table public.categories add constraint categories_kind_check check (kind in ('community', 'clip', 'mention', 'mods'));
 
 -- ---------------------------------------------------------------------
 -- Nominados / participantes (cada fila pertenece a una categoría)
@@ -335,7 +340,8 @@ begin
     end if;
   end if;
 
-  -- 3) Solo se votan las categorías de clips; las de comunidad las elige el admin.
+  -- 3) Solo se votan las ternas de contenido (clip) y las menciones especiales (mention).
+  --    Los datos de la comunidad y el agradecimiento a moderadores no se votan.
   --    ¿La votación está abierta? (global + categoría activa + categoría abierta)
   select (s.voting_open and c.is_active and c.voting_open), c.kind
     into v_open, v_kind
@@ -343,7 +349,7 @@ begin
     cross join public.event_settings s
    where c.id = p_category_id;
 
-  if v_open is null or v_kind is distinct from 'clip' then
+  if v_open is null or v_kind is null or v_kind not in ('clip', 'mention') then
     return 'invalid';
   end if;
   if not v_open then

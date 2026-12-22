@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AlertTriangle, Database, RotateCcw } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import IntroSplash from '../fx/IntroSplash';
 import { useData } from '../../context/DataContext';
+import { startSmoothScroll, stopSmoothScroll } from '../../lib/smoothScroll';
 
 function PreviewBanner() {
   return (
@@ -17,6 +19,11 @@ function PreviewBanner() {
 
 export default function PublicLayout() {
   const { previewMode, error, reload, settings } = useData();
+  // Scroll suave solo en el sitio público (el panel admin usa el scroll normal).
+  useEffect(() => {
+    startSmoothScroll();
+    return stopSmoothScroll;
+  }, []);
   return (
     <div className="relative min-h-dvh">
       <IntroSplash name={settings.event_name} />

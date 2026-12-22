@@ -4,11 +4,13 @@ import type { Category } from './types';
 import type { VoteUiState } from '../components/NomineeCard';
 
 /**
- * Solo las categorías de CLIPS se votan. Las de comunidad/estadísticas muestran
- * a sus nominados, pero el ganador lo define el organizador.
+ * Se votan las ternas de contenido (clips) y las menciones especiales.
+ * Las de datos de la comunidad se anuncian con el dato y la de moderadores es
+ * un agradecimiento sin ganador.
  * (El servidor aplica la misma regla en cast_vote, no depende solo de esto.)
  */
-export const isVotableCategory = (c: Pick<Category, 'kind'> | undefined | null) => c?.kind === 'clip';
+export { isVotableCategory, hasWinner } from './categoryKinds';
+import { isVotableCategory } from './categoryKinds';
 
 /** Estado de votación de una categoría PARA ESTE VISITANTE (nunca resultados). */
 export function useCategoryVoting(category: Category | undefined) {

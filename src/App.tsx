@@ -8,6 +8,7 @@ import Home from './pages/Home';
 import CategoryPage from './pages/CategoryPage';
 import NotFound from './pages/NotFound';
 import Spinner from './components/ui/Spinner';
+import { scrollToTarget } from './lib/smoothScroll';
 
 // El panel se carga aparte: los visitantes nunca descargan su código.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -19,11 +20,11 @@ function ScrollManager() {
       const el = document.getElementById(hash.slice(1));
       if (el) {
         // Espera a que se pinte la sección.
-        requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        requestAnimationFrame(() => scrollToTarget(el));
         return;
       }
     }
-    window.scrollTo({ top: 0 });
+    scrollToTarget(0, { immediate: true });
   }, [pathname, hash]);
   return null;
 }

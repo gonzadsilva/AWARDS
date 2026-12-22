@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { lockScroll, unlockScroll } from '../../lib/smoothScroll';
 
 interface ModalProps {
   open: boolean;
@@ -34,6 +35,7 @@ export default function Modal({ open, onClose, children, title, size = 'md', loc
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    lockScroll();
     const prevFocus = document.activeElement as HTMLElement | null;
     const t = setTimeout(() => panelRef.current?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
@@ -43,6 +45,7 @@ export default function Modal({ open, onClose, children, title, size = 'md', loc
     return () => {
       clearTimeout(t);
       document.body.style.overflow = prevOverflow;
+      unlockScroll();
       window.removeEventListener('keydown', onKey);
       prevFocus?.focus?.();
     };
@@ -52,6 +55,7 @@ export default function Modal({ open, onClose, children, title, size = 'md', loc
     <AnimatePresence>
       {open && (
         <motion.div
+          data-lenis-prevent
           className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

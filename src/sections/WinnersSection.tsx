@@ -6,6 +6,7 @@ import Avatar from '../components/ui/Avatar';
 import Trophy from '../components/fx/Trophy';
 import WinnerReveal from '../components/WinnerReveal';
 import { useData } from '../context/DataContext';
+import { hasWinner } from '../lib/categoryKinds';
 import { CategoryIcon } from '../lib/icons';
 import type { Category, Nominee } from '../lib/types';
 
@@ -19,10 +20,12 @@ function readSeen(): Set<string> {
 }
 
 export default function WinnersSection() {
-  const { categories, winners, nomineeById, settings } = useData();
+  const { categories: allCategories, winners, nomineeById, settings } = useData();
+  // Los moderadores reciben un agradecimiento, no un premio con ganador.
+  const categories = allCategories.filter(hasWinner);
   const [seen, setSeen] = useState<Set<string>>(readSeen);
   const [reveal, setReveal] = useState<{ category: Category; nominee: Nominee } | null>(null);
-  const revealedCount = winners.filter((w) => w.nominee_id && nomineeById.has(w.nominee_id)).length;
+  const revealedCount = winners.filter((w) => w.nominee_id && nomineeById.has(w.nominee_id) && categories.some((c) => c.id === w.category_id)).length;
 
   const open = (category: Category, nominee: Nominee) => {
     setReveal({ category, nominee });
@@ -63,10 +66,10 @@ export default function WinnersSection() {
             return (
               <motion.div
                 key={c.id}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ delay: (i % 3) * 0.07, duration: 0.55 }}
+                viewport={{ once: true, margin: '0px 0px 80px 0px' }}
+                transition={{ delay: (i % 3) * 0.04, duration: 0.4 }}
               >
                 {!nominee ? (
                   <div className="card relative flex h-full min-h-[13rem] flex-col justify-between overflow-hidden p-6">

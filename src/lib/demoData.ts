@@ -27,18 +27,27 @@ Porque detrás de cada directo hay una comunidad que merece su reconocimiento.`,
 };
 
 const RAW: Array<[string, string, string, string, Category['kind'], string | null]> = [
-  ['suscriptor-del-ano', 'Suscriptor del año', 'Reconocimiento al usuario que se destacó por su apoyo y participación como suscriptor durante el año.', 'Star', 'community', 'Meses suscripto'],
-  ['mayor-donador-de-suscripciones', 'Mayor donador de suscripciones del año', 'Para el usuario que más suscripciones regaló durante el año.', 'Gift', 'community', 'Suscripciones regaladas'],
-  ['mayor-donador-de-kicks', 'Mayor donador de Kicks', 'Reconocimiento al usuario que más Kicks donó durante el año.', 'Coins', 'community', 'Kicks donados'],
-  ['mas-horas-vistas', 'Usuario con más horas vistas', 'Para el usuario que acumuló la mayor cantidad de horas de visualización del contenido del streamer.', 'Clock', 'community', 'Horas vistas'],
-  ['mas-mensajes-enviados', 'Usuario con más mensajes enviados', 'Reconocimiento al usuario que más mensajes envió en el chat durante el año.', 'MessagesSquare', 'community', 'Mensajes enviados'],
-  ['mas-kicks-en-un-stream', 'Mayor cantidad de Kicks enviados en un solo stream', 'Para el usuario que realizó la mayor donación de Kicks durante una única transmisión.', 'Zap', 'community', 'Kicks en un stream'],
-  ['mas-subs-regaladas-en-un-stream', 'Mayor cantidad de suscripciones regaladas en un solo stream', 'Para el usuario que regaló la mayor cantidad de suscripciones durante una única transmisión.', 'PartyPopper', 'community', 'Subs regaladas en un stream'],
-  ['twittero-del-ano', 'Usuario twittero del año', 'Para el usuario más activo, creativo o destacado en Twitter/X en relación con la comunidad de LuKaQuu.', 'AtSign', 'community', 'Actividad en X'],
-  ['clip-gracioso-del-ano', 'Clip gracioso del año', 'Para el clip que protagonizó el momento más divertido y generó las mayores risas.', 'Laugh', 'clip', null],
-  ['clip-fail-del-ano', 'Clip fail del año', 'Para el clip que capturó el error, fracaso o momento más desastroso del año.', 'Skull', 'clip', null],
-  ['clip-susto-del-ano', 'Clip susto del año', 'Para el clip que tuvo el momento más inesperado, aterrador o sorprendente.', 'Ghost', 'clip', null],
-  ['clip-troll-del-ano', 'Clip troll del año', 'Para el clip que protagonizó la situación más troll, engañosa o divertida de la comunidad.', 'VenetianMask', 'clip', null],
+  // Datos de la comunidad (no se votan)
+  ['suscriptor-del-ano', 'Suscriptor del año', 'El suscriptor con más meses acumulados en el año.', 'Star', 'community', 'Meses suscripto'],
+  ['subeador-del-ano', 'Subeador del año', 'Quién más subs regaló a otros durante el año.', 'Gift', 'community', 'Subs regaladas'],
+  ['kickero-del-ano', 'Kickero del año', 'Quién más Kicks donó en el año.', 'Coins', 'community', 'Kicks donados'],
+  ['viewer-mas-fiel', 'Viewer más fiel', 'Quién acumuló más horas vistas en el canal.', 'Clock', 'community', 'Horas vistas'],
+  ['chatter-del-ano', 'Chatter del año', 'Quién envió más mensajes en el chat.', 'MessagesSquare', 'community', 'Mensajes enviados'],
+  ['kickero-unico', 'Kickero único', 'Quién donó más Kicks en un único stream (no en el acumulado anual).', 'Zap', 'community', 'Kicks en un stream'],
+  ['twittero-del-ano', 'El twittero del año', 'Quién más escribió o interactuó sobre LuKaQuu y el canal en X.', 'AtSign', 'community', 'Interacciones en X'],
+  ['subeador-unico', 'Subeador único', 'Quién regaló más subs en un único stream (no en el acumulado anual).', 'PartyPopper', 'community', 'Subs en un stream'],
+  // Ternas de contenido (se votan)
+  ['mejor-clip-del-ano', 'Mejor clip del año', 'El clip más gracioso del canal en el año.', 'Laugh', 'clip', null],
+  ['susto-del-ano', 'El susto del año', 'El clip con el susto más grande: terror, jumpscares y sustos reales en cámara.', 'Ghost', 'clip', null],
+  ['fail-del-ano', 'El fail del año', 'El fail más memorable del canal.', 'Skull', 'clip', null],
+  ['stream-goty', 'Stream GOTY', 'El fragmento destacado del stream en el que mejor la pasó la comunidad.', 'Gamepad2', 'clip', null],
+  ['troleo-del-ano', 'El troleo del año', 'El clip del mejor troleo del año.', 'VenetianMask', 'clip', null],
+  // Menciones especiales (se votan)
+  ['chatter-mas-gracioso', 'Chatter más gracioso', 'El miembro del chat con los mensajes más graciosos del año.', 'Smile', 'mention', null],
+  ['bardero-del-ano', 'Bardero del año', 'Quién más bardea a LuKaQuu o más quilombo arma en el chat (en joda).', 'Flame', 'mention', null],
+  ['streamer-del-ano', 'Streamer del año', 'El mejor streamer del año entre los nominados.', 'Mic', 'mention', null],
+  // Agradecimiento (sin votación ni ganador)
+  ['moderadores', 'Moderadores', 'Un agradecimiento a todos los moderadores por bancar los streams todo el año.', 'ShieldCheck', 'mods', null],
 ];
 
 export const DEMO_CATEGORIES: Category[] = RAW.map(([slug, name, description, icon, kind, stat_label], i) => ({
@@ -54,21 +63,41 @@ export const DEMO_CATEGORIES: Category[] = RAW.map(([slug, name, description, ic
   voting_open: true,
 }));
 
-export const DEMO_NOMINEES: Nominee[] = DEMO_CATEGORIES.flatMap((c) =>
-  Array.from({ length: c.kind === 'clip' ? 4 : 5 }, (_, i) => ({
-    id: `${c.id}-nom-${i + 1}`,
-    category_id: c.id,
-    name: c.kind === 'clip' ? `Clip demo ${i + 1}` : `Nominado demo ${i + 1}`,
-    description:
-      c.kind === 'clip'
-        ? 'Contenido de demostración. Reemplazá este clip desde el panel de administración.'
-        : 'Participante de demostración. Reemplazalo desde el panel de administración.',
-    avatar_url: null,
-    stat_value: c.kind === 'clip' ? null : 'Dato demo',
-    video_type: null,
-    video_url: null,
-    thumbnail_url: null,
-    sort_order: i + 1,
-    is_demo: true,
-  })),
+/** Nominados reales de "Streamer del año" (no son demo). */
+const STREAMERS = ['Spreen', 'Davo', 'Coker', 'Goncho', 'LuKaQuu'];
+
+const DEMO_COUNT: Record<Category['kind'], number> = { community: 5, clip: 4, mention: 4, mods: 6 };
+const DEMO_NAME: Record<Category['kind'], string> = {
+  community: 'Nominado demo',
+  clip: 'Clip demo',
+  mention: 'Candidato demo',
+  mods: 'Moderador demo',
+};
+
+const EMPTY = { avatar_url: null, stat_value: null, video_type: null, video_url: null, thumbnail_url: null } as const;
+
+export const DEMO_NOMINEES: Nominee[] = DEMO_CATEGORIES.flatMap((c): Nominee[] =>
+  c.slug === 'streamer-del-ano'
+    ? STREAMERS.map((name, i) => ({
+        ...EMPTY,
+        id: `${c.id}-nom-${i + 1}`,
+        category_id: c.id,
+        name,
+        description: '',
+        sort_order: i + 1,
+        is_demo: false,
+      }))
+    : Array.from({ length: DEMO_COUNT[c.kind] }, (_, i) => ({
+        ...EMPTY,
+        id: `${c.id}-nom-${i + 1}`,
+        category_id: c.id,
+        name: `${DEMO_NAME[c.kind]} ${i + 1}`,
+        description:
+          c.kind === 'clip'
+            ? 'Contenido de demostración. Reemplazá este clip desde el panel de administración.'
+            : 'Participante de demostración. Reemplazalo desde el panel de administración.',
+        stat_value: c.kind === 'community' ? 'Dato demo' : null,
+        sort_order: i + 1,
+        is_demo: true,
+      })),
 );

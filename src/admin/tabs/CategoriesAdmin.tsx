@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CATEGORY_ICONS, CategoryIcon } from '../../lib/icons';
 import type { Category, CategoryKind } from '../../lib/types';
+import { isVotableCategory, KIND_INFO, KIND_ORDER } from '../../lib/categoryKinds';
 import Modal from '../../components/ui/Modal';
 import { useAdmin } from '../AdminData';
 import { Field, PageTitle, Toggle, errMsg, slugify, useConfirm, useToast } from '../ui';
@@ -102,12 +103,7 @@ function CategoryForm({ initial, onClose }: { initial: Draft; onClose: () => voi
       </Field>
       <Field label="Tipo de categoría">
         <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ['community', 'Comunidad / estadísticas', 'Foco en usuarios, avatares y datos'],
-              ['clip', 'Clips', 'Foco en videos y miniaturas'],
-            ] as Array<[CategoryKind, string, string]>
-          ).map(([k, l, s]) => (
+          {KIND_ORDER.map((k) => [k, KIND_INFO[k].group, KIND_INFO[k].adminHint] as [CategoryKind, string, string]).map(([k, l, s]) => (
             <button
               key={k}
               type="button"
@@ -147,14 +143,16 @@ function CategoryForm({ initial, onClose }: { initial: Draft; onClose: () => voi
           <span className="text-sm">Visible en el sitio</span>
           <Toggle checked={d.is_active} onChange={(v) => set('is_active', v)} />
         </label>
-        {d.kind === 'clip' ? (
+        {isVotableCategory(d) ? (
           <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
             <span className="text-sm">Votación abierta</span>
             <Toggle checked={d.voting_open} onChange={(v) => set('voting_open', v)} />
           </label>
         ) : (
           <p className="rounded-xl border border-white/10 p-3 text-xs text-snow/50">
-            Las categorías de comunidad no se votan: el ganador lo elegís vos en “Ganadores”.
+            {d.kind === 'mods'
+              ? 'Agradecimiento a los moderadores: no se vota ni tiene ganador. Se muestran todos juntos.'
+              : 'Los datos de la comunidad no se votan: el ganador lo elegís vos en “Ganadores”, con el dato.'}
           </p>
         )}
       </div>
@@ -270,8 +268,8 @@ export default function CategoriesAdmin() {
               <div className="min-w-0">
                 <p className="truncate font-semibold">{c.name}</p>
                 <p className="text-xs text-snow/40">
-                  {c.kind === 'clip' ? 'Clips' : 'Comunidad'} · {nominees.filter((n) => n.category_id === c.id).length} nominados ·{' '}
-                  {c.kind === 'clip' ? `${(votesByCategory.get(c.id) ?? 0).toLocaleString('es-AR')} votos` : 'sin votación'}
+                  {KIND_INFO[c.kind].short} · {nominees.filter((n) => n.category_id === c.id).length} {c.kind === 'mods' ? 'moderadores' : 'nominados'} ·{' '}
+                  {isVotableCategory(c) ? `${(votesByCategory.get(c.id) ?? 0).toLocaleString('es-AR')} votos` : 'sin votación'}
                 </p>
               </div>
             </div>
@@ -280,7 +278,7 @@ export default function CategoriesAdmin() {
                 <Toggle checked={c.is_active} onChange={(v) => void patch(c.id, { is_active: v }, v ? 'Categoría visible.' : 'Categoría oculta.')} label="Visible" />
                 Visible
               </label>
-              {c.kind === 'clip' && (
+              {isVotableCategory(c) && (
                 <label className="flex items-center gap-2 text-xs text-snow/60">
                   <Toggle
                     checked={c.voting_open}
