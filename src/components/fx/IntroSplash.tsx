@@ -3,29 +3,30 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Trophy from './Trophy';
 import BrandLogo, { LOGO_URL } from '../BrandLogo';
 
-const KEY = 'lkq_intro_seen_at';
 const SESSION_KEY = 'lkq_intro_seen';
-const ONCE_EVERY_MS = 24 * 60 * 60 * 1000;
 const DURATION_MS = 1800;
 
-/** Presentación inicial: breve, una vez por día, se puede saltear con un toque. */
+/**
+ * Presentación inicial con el logo y el nombre, igual en celular y en PC.
+ * Sale cada vez que alguien entra al sitio (una vez por visita: no se repite
+ * al navegar entre páginas ni al recargar). Se puede saltear con un toque.
+ * Si el sistema pide "reducir movimiento" se muestra igual, sin los movimientos
+ * (lo resuelve MotionConfig en App.tsx).
+ */
 export default function IntroSplash({ name }: { name: string }) {
   const [show, setShow] = useState(() => {
     try {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-      if (sessionStorage.getItem(SESSION_KEY) === '1') return false;
-      const last = Number(localStorage.getItem(KEY) || 0);
-      return Date.now() - last > ONCE_EVERY_MS;
+      return sessionStorage.getItem(SESSION_KEY) !== '1';
     } catch {
-      return false;
+      return true;
     }
   });
 
   useEffect(() => {
     if (!show) return;
     try {
-      localStorage.setItem(KEY, String(Date.now()));
       sessionStorage.setItem(SESSION_KEY, '1');
+      localStorage.removeItem('lkq_intro_seen_at'); // limpieza de la versión anterior (1 vez por día)
     } catch {
       /* ignore */
     }

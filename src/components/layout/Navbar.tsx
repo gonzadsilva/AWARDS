@@ -9,11 +9,11 @@ import { useVotingFinished } from '../../lib/voteState';
 
 export const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
-  { id: 'categorias', label: 'Categorías' },
-  { id: 'nominados', label: 'Nominados' },
-  { id: 'votaciones', label: 'Votaciones' },
-  { id: 'ganadores', label: 'Ganadores' },
   { id: 'sobre', label: 'Sobre el evento' },
+  { id: 'categorias', label: 'Categorías' },
+  { id: 'votaciones', label: 'Privacidad' },
+  { id: 'nominados', label: 'Nominados' },
+  { id: 'ganadores', label: 'Ganadores' },
 ];
 
 /** Links del menú: "Ganadores" aparece recién cuando terminan las votaciones. */

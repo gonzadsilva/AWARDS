@@ -25,8 +25,15 @@ export default function CategoryPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [revealOpen, setRevealOpen] = useState(false);
 
-  const prev = index > 0 ? categories[index - 1] : null;
-  const next = index >= 0 && index < categories.length - 1 ? categories[index + 1] : null;
+  // Las ternas votables (clips y menciones) se recorren una por página, solo entre ellas;
+  // las no votables (datos de la comunidad y moderadores), entre ellas.
+  const flow = useMemo(
+    () => (category ? categories.filter((c) => isVotableCategory(c) === isVotableCategory(category)) : []),
+    [categories, category],
+  );
+  const flowIndex = category ? flow.findIndex((c) => c.id === category.id) : -1;
+  const prev = flowIndex > 0 ? flow[flowIndex - 1] : null;
+  const next = flowIndex >= 0 && flowIndex < flow.length - 1 ? flow[flowIndex + 1] : null;
   // Siguiente categoría en la que todavía no votó (para "seguir votando").
   const nextPending = useMemo(() => {
     if (index < 0) return null;
@@ -162,7 +169,14 @@ export default function CategoryPage() {
 
         {/* Navegación entre categorías */}
         <nav className="container-x pb-10" aria-label="Otras categorías">
-          <div className="grid gap-3 border-t border-white/5 pt-8 sm:grid-cols-2">
+          <div className="border-t border-white/5 pt-8">
+            {flow.length > 1 && flowIndex >= 0 && (
+              <p className="mb-4 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-snow/40">
+                {votable ? 'Terna' : 'Categoría'} {flowIndex + 1} de {flow.length}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             {prev ? (
               <Link to={`/categoria/${prev.slug}`} className="card card-hover group flex min-w-0 items-center gap-4 p-5">
                 <ChevronLeft className="h-5 w-5 text-neon transition group-hover:-translate-x-1" />
@@ -186,8 +200,8 @@ export default function CategoryPage() {
           </div>
           {!next && (
             <div className="mt-6 text-center">
-              <Link to="/#votaciones" className="btn-ghost">
-                Ver mi progreso de votación <ArrowRight className="h-4 w-4" />
+              <Link to="/#categorias" className="btn-ghost">
+                Volver a las categorías <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           )}

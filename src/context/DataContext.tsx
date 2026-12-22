@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { DEFAULT_SETTINGS, DEMO_CATEGORIES, DEMO_NOMINEES } from '../lib/demoData';
 import type { Category, EventSettings, Nominee, Winner } from '../lib/types';
@@ -28,35 +28,60 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [nominees, setNominees] = useState<Nominee[]>(isSupabaseConfigured ? [] : DEMO_NOMINEES);
   const [winners, setWinners] = useState<Winner[]>([]);
 
+  // ¿Ya se cargaron los datos alguna vez? Si es así, un refresco que falla no
+  // muestra error: la página sigue funcionando con lo que ya tiene.
+  const loadedOnce = useRef(false);
+
+  const fetchAll = useCallback(async () => {
+    const [s, c, n, w] = await Promise.all([
+      supabase!.from('event_settings').select('*').maybeSingle(),
+      supabase!.from('categories').select('*').eq('is_active', true).order('sort_order').order('name'),
+      supabase!.from('nominees').select('*').order('sort_order').order('name'),
+      supabase!.from('winners').select('*').eq('revealed', true),
+    ]);
+    const firstError = s.error || c.error || n.error || w.error;
+    if (firstError) throw firstError;
+    return { s, c, n, w };
+  }, []);
+
   const load = useCallback(async () => {
     if (!supabase) return;
-    setError(null);
+    // La librería de Supabase ya reintenta sola cada consulta (4 intentos en ~7 s),
+    // así que acá un error significa que la conexión estuvo caída varios segundos.
     try {
-      const [s, c, n, w] = await Promise.all([
-        supabase.from('event_settings').select('*').maybeSingle(),
-        supabase.from('categories').select('*').eq('is_active', true).order('sort_order').order('name'),
-        supabase.from('nominees').select('*').order('sort_order').order('name'),
-        supabase.from('winners').select('*').eq('revealed', true),
-      ]);
-      const firstError = s.error || c.error || n.error || w.error;
-      if (firstError) throw firstError;
+      const { s, c, n, w } = await fetchAll();
       if (s.data) setSettings({ ...DEFAULT_SETTINGS, ...s.data, socials: s.data.socials ?? {} });
       setCategories((c.data ?? []) as Category[]);
       setNominees((n.data ?? []) as Nominee[]);
       setWinners((w.data ?? []) as Winner[]);
+      loadedOnce.current = true;
+      setError(null);
     } catch (e) {
       console.error(e);
-      setError(
-        'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo en unos segundos.',
-      );
+      // Solo avisamos si la página quedó sin datos; si ya los tenía, sigue mostrándolos.
+      if (!loadedOnce.current) {
+        setError('No pudimos conectar con el servidor. Revisá tu conexión: lo volvemos a intentar automáticamente.');
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchAll]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Recuperación automática: al volver la conexión y, mientras haya error, cada 15 s.
+  useEffect(() => {
+    if (!supabase) return;
+    const onOnline = () => void load();
+    window.addEventListener('online', onOnline);
+    const timer = error ? window.setInterval(() => void load(), 15_000) : undefined;
+    return () => {
+      window.removeEventListener('online', onOnline);
+      if (timer) window.clearInterval(timer);
+    };
+  }, [load, error]);
 
   // Refresco liviano cuando la pestaña vuelve a estar visible (p. ej. durante la ceremonia).
   useEffect(() => {

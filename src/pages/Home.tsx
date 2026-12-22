@@ -12,11 +12,11 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <CategoriesSection />
-      <NomineesSection />
-      <VotingSection />
-      {votingFinished && <WinnersSection />}
       <AboutSection />
+      <CategoriesSection />
+      <VotingSection />
+      <NomineesSection />
+      {votingFinished && <WinnersSection />}
     </>
   );
 }
