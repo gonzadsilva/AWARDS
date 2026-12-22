@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
 import { useData } from '../context/DataContext';
@@ -16,7 +16,10 @@ import type { Nominee } from '../lib/types';
 
 export default function CategoryPage() {
   const { slug } = useParams();
-  const { categories, nomineesByCategory, loading, settings, previewMode, winners, nomineeById } = useData();
+  const { categories: all, nomineesByCategory, loading, settings, previewMode, winners, nomineeById } = useData();
+  // Los moderadores no son una terna: solo tienen su agradecimiento en la home.
+  const categories = useMemo(() => all.filter((c) => c.kind !== 'mods'), [all]);
+  const isModsSlug = all.some((c) => c.slug === slug && c.kind === 'mods');
   const { myVotes } = useVotes();
   const index = categories.findIndex((c) => c.slug === slug);
   const category = categories[index];
@@ -26,7 +29,7 @@ export default function CategoryPage() {
   const [revealOpen, setRevealOpen] = useState(false);
 
   // Las ternas votables (clips y menciones) se recorren una por página, solo entre ellas;
-  // las no votables (datos de la comunidad y moderadores), entre ellas.
+  // las de datos de la comunidad, entre ellas.
   const flow = useMemo(
     () => (category ? categories.filter((c) => isVotableCategory(c) === isVotableCategory(category)) : []),
     [categories, category],
@@ -42,6 +45,7 @@ export default function CategoryPage() {
   }, [categories, index, myVotes]);
 
   if (loading) return <Spinner label="Cargando categoría…" className="min-h-[80dvh] justify-center pt-24" />;
+  if (isModsSlug) return <Navigate to="/#moderadores" replace />;
   if (!category) return <NotFound />;
 
   const nominees = nomineesByCategory.get(category.id) ?? [];

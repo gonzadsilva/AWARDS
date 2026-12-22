@@ -48,6 +48,9 @@ export function unlockScroll() {
 /** Lleva a un elemento o a una posición, con el mismo movimiento suave. */
 export function scrollToTarget(target: HTMLElement | number, opts: { immediate?: boolean } = {}) {
   if (lenis) {
+    // Recalcula el alto de la página antes de desplazarse: al llegar desde otra página
+    // (p. ej. un link a /#seccion), Lenis todavía tiene guardado el alto anterior.
+    lenis.resize();
     lenis.scrollTo(target, { immediate: opts.immediate, force: true, duration: opts.immediate ? undefined : 1.1 });
     return;
   }

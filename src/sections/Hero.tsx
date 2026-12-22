@@ -119,8 +119,8 @@ export default function Hero() {
           <button onClick={() => go('categorias')} className="btn-neon !px-7 !py-4">
             Explorar categorías
           </button>
-          <button onClick={() => go('nominados')} className="btn-ghost !px-7 !py-4">
-            Ver nominados
+          <button onClick={() => go('sobre')} className="btn-ghost !px-7 !py-4">
+            Sobre el evento
           </button>
         </motion.div>
 

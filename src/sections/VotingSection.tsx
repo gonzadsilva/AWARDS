@@ -14,7 +14,7 @@ export default function VotingSection() {
   const { settings } = useData();
 
   return (
-    <section id="votaciones" className="relative pb-20 sm:pb-28">
+    <section id="votaciones" className="relative pb-12 sm:pb-16">
       <div className="container-x">
         {!settings.voting_open && (
           <FadeIn className="mx-auto mb-6 max-w-2xl">

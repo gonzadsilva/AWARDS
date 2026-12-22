@@ -12,7 +12,6 @@ export const NAV_ITEMS = [
   { id: 'sobre', label: 'Sobre el evento' },
   { id: 'categorias', label: 'Categorías' },
   { id: 'votaciones', label: 'Privacidad' },
-  { id: 'nominados', label: 'Nominados' },
   { id: 'ganadores', label: 'Ganadores' },
 ];
 

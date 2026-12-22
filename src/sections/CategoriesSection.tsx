@@ -1,12 +1,10 @@
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, Clapperboard, ShieldCheck, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { Clapperboard, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import CategoryCard from '../components/CategoryCard';
-import { FadeIn, SectionHeading, DemoBadge } from '../components/ui/Bits';
-import Avatar from '../components/ui/Avatar';
+import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Spinner from '../components/ui/Spinner';
 import { useData } from '../context/DataContext';
 import { KIND_INFO } from '../lib/categoryKinds';
-import type { Category, CategoryKind } from '../lib/types';
+import type { CategoryKind } from '../lib/types';
 
 const GROUP_ICON: Record<Exclude<CategoryKind, 'mods'>, LucideIcon> = {
   community: Users,
@@ -36,54 +34,14 @@ function GroupHeader({ kind, first, last }: { kind: Exclude<CategoryKind, 'mods'
   );
 }
 
-/** Agradecimiento en bloque a los moderadores: todos los nombres juntos, sin votación ni ganador. */
-function ModsThanks({ category }: { category: Category }) {
-  const { nomineesByCategory } = useData();
-  const mods = nomineesByCategory.get(category.id) ?? [];
-  return (
-    <FadeIn>
-      <div className="card relative overflow-hidden p-6 sm:p-10">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(81,154,94,.16),transparent_70%)]" />
-        <div className="relative flex flex-col items-center text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl border border-neon/40 bg-neon/10 text-neon shadow-neon">
-            <ShieldCheck className="h-6 w-6" />
-          </span>
-          <p className="eyebrow mt-5">Mención especial</p>
-          <h3 className="mt-2 font-display text-2xl font-black uppercase tracking-tight sm:text-4xl">
-            Gracias, <span className="text-neon-gradient">{category.name.toLowerCase() === 'moderadores' ? 'mods' : category.name}</span>
-          </h3>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-snow/60 sm:text-base">{category.description}</p>
-
-          {mods.length ? (
-            <ul className="mt-8 flex flex-wrap justify-center gap-3">
-              {mods.map((m) => (
-                <li key={m.id} className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-4">
-                  <Avatar name={m.name} src={m.avatar_url} size="sm" className="!h-8 !w-8 !text-[10px]" />
-                  <span className="font-display text-xs font-bold uppercase tracking-tight sm:text-sm">{m.name}</span>
-                  {m.is_demo && <DemoBadge className="!px-1.5 !text-[8px]" />}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-8 text-sm text-snow/45">Los nombres se anunciarán muy pronto.</p>
-          )}
-
-          <Link to={`/categoria/${category.slug}`} className="btn-ghost mt-8 !px-5 !py-2.5 !text-[11px]">
-            Ver la mención completa <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-    </FadeIn>
-  );
-}
-
 export default function CategoriesSection() {
-  const { categories, loading, settings } = useData();
+  const { categories: all, loading } = useData();
+  // Los moderadores no son una terna: tienen su propio agradecimiento más abajo en la home.
+  const categories = all.filter((c) => c.kind !== 'mods');
   const numberOf = (id: string) => categories.findIndex((c) => c.id === id) + 1;
   const of = (kind: CategoryKind) => categories.filter((c) => c.kind === kind);
-  const awards = categories.filter((c) => c.kind !== 'mods').length;
+  const awards = categories.length;
   const groups = (['community', 'clip', 'mention'] as const).map((kind) => ({ kind, list: of(kind) })).filter((g) => g.list.length);
-  const mods = of('mods');
 
   return (
     <section id="categorias" className="relative py-20 sm:py-28">
@@ -98,7 +56,7 @@ export default function CategoriesSection() {
           }
         >
           Los datos de la comunidad se anuncian directo. <strong className="text-snow">Las ternas de contenido y las menciones especiales
-          las vota la comunidad</strong>: un voto por categoría. Y un agradecimiento especial para los mods de {settings.organizer_name}.
+          las vota la comunidad</strong>: un voto por categoría.
         </SectionHeading>
 
         {loading ? (
@@ -121,12 +79,6 @@ export default function CategoriesSection() {
                     <CategoryCard key={c.id} category={c} number={numberOf(c.id)} index={i} />
                   ))}
                 </div>
-              </div>
-            ))}
-
-            {mods.map((c) => (
-              <div key={c.id} className="mt-16">
-                <ModsThanks category={c} />
               </div>
             ))}
 
