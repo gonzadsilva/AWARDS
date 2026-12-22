@@ -31,3 +31,15 @@ export function useCategoryVoting(category: Category | undefined) {
 
   return { votable, isOpen, myVote, stateFor };
 }
+
+/**
+ * ¿Terminaron las votaciones? Sí cuando se cierra el interruptor general o
+ * cuando todas las categorías votables están cerradas. Recién ahí se muestra
+ * la sección de ganadores en la home (y su link en el menú).
+ */
+export function useVotingFinished() {
+  const { settings, categories, loading } = useData();
+  if (loading) return false;
+  const votable = categories.filter(isVotableCategory);
+  return !settings.voting_open || (votable.length > 0 && votable.every((c) => !c.voting_open));
+}

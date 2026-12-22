@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import BrandLogo from '../BrandLogo';
 import { scrollToTarget } from '../../lib/smoothScroll';
+import { useVotingFinished } from '../../lib/voteState';
 
 export const NAV_ITEMS = [
   { id: 'inicio', label: 'Inicio' },
@@ -14,6 +15,12 @@ export const NAV_ITEMS = [
   { id: 'ganadores', label: 'Ganadores' },
   { id: 'sobre', label: 'Sobre el evento' },
 ];
+
+/** Links del menú: "Ganadores" aparece recién cuando terminan las votaciones. */
+export function useNavItems() {
+  const finished = useVotingFinished();
+  return useMemo(() => (finished ? NAV_ITEMS : NAV_ITEMS.filter((n) => n.id !== 'ganadores')), [finished]);
+}
 
 export function useGoToSection() {
   const navigate = useNavigate();
@@ -33,6 +40,7 @@ export function useGoToSection() {
 
 export default function Navbar() {
   const { settings } = useData();
+  const navItems = useNavItems();
   const go = useGoToSection();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -52,7 +60,7 @@ export default function Navbar() {
       setActive('');
       return;
     }
-    const els = NAV_ITEMS.map((n) => document.getElementById(n.id)).filter(Boolean) as HTMLElement[];
+    const els = navItems.map((n) => document.getElementById(n.id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver(
       (entries) => {
         const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
@@ -62,7 +70,7 @@ export default function Navbar() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [pathname]);
+  }, [pathname, navItems]);
 
   const words = settings.event_name.trim().split(/\s+/);
   const last = words.length > 1 ? words.pop() : '';
@@ -88,7 +96,7 @@ export default function Navbar() {
           </Link>
 
           <ul className="hidden items-center gap-1 lg:flex">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.id}>
                 <button
                   onClick={() => click(item.id)}
@@ -134,7 +142,7 @@ export default function Navbar() {
           >
             <div className="absolute inset-0 bg-grid opacity-40 mask-radial" />
             <ul className="container-x relative flex flex-col gap-1">
-              {NAV_ITEMS.map((item, i) => (
+              {navItems.map((item, i) => (
                 <motion.li
                   key={item.id}
                   initial={{ opacity: 0, x: -20 }}

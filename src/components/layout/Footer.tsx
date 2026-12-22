@@ -3,7 +3,7 @@ import { useData } from '../../context/DataContext';
 import BrandLogo from '../BrandLogo';
 import { DEVELOPER_NAME } from '../../lib/credits';
 import type { Socials } from '../../lib/types';
-import { NAV_ITEMS, useGoToSection } from './Navbar';
+import { useGoToSection, useNavItems } from './Navbar';
 
 const SOCIALS: Array<{ key: keyof Socials; label: string; Icon: typeof Twitch }> = [
   { key: 'kick', label: 'Kick', Icon: Tv },
@@ -18,6 +18,7 @@ const SOCIALS: Array<{ key: keyof Socials; label: string; Icon: typeof Twitch }>
 export default function Footer() {
   const { settings } = useData();
   const go = useGoToSection();
+  const navItems = useNavItems();
   const socials = SOCIALS.filter((s) => settings.socials?.[s.key]);
   const words = settings.event_name.trim().split(/\s+/);
   const last = words.length > 1 ? words.pop() : '';
@@ -56,7 +57,7 @@ export default function Footer() {
           <div>
             <p className="label">Navegación</p>
             <ul className="grid grid-cols-2 gap-2 text-sm">
-              {NAV_ITEMS.map((n) => (
+              {navItems.map((n) => (
                 <li key={n.id}>
                   <button onClick={() => go(n.id)} className="text-snow/60 transition hover:text-neon">
                     {n.label}

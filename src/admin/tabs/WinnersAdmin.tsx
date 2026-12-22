@@ -75,7 +75,7 @@ export default function WinnersAdmin() {
     <>
       <PageTitle
         title="Ganadores"
-        subtitle="Elegí manualmente al ganador de cada categoría. Los votos son una referencia: la decisión final es tuya. Publicá cada premio cuando quieras con «Revelar»."
+        subtitle="Elegí manualmente al ganador de cada categoría. Los votos son una referencia: la decisión final es tuya. Publicá cada premio cuando quieras con «Revelar». La sección Ganadores aparece en la home recién cuando terminan las votaciones (interruptor general cerrado o todas las categorías votables cerradas)."
         actions={
           <>
             <button className="btn-subtle" onClick={() => void setAllRevealed(false)}>
