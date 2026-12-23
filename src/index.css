@@ -84,14 +84,43 @@
     @apply font-display text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl;
   }
 
+  /* Palabras destacadas de los títulos: acabado metálico platinado (cromo).
+     Degradé vertical con una franja oscura al medio, como el reflejo del horizonte
+     en el metal, y un borde de luz para que resalte sobre el fondo oscuro.
+     (El nombre "neon" se mantiene por compatibilidad con el código.) */
   .text-neon-gradient {
-    @apply bg-gradient-to-r from-neon via-neon to-snow bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #f1f3f2 16%,
+      #c9cdcb 36%,
+      #8e9390 47%,
+      #5c615e 51%,
+      #a9aeab 57%,
+      #e9ecea 70%,
+      #ffffff 80%,
+      #b3b7b5 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    text-shadow: none;
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
   }
   .text-gold-gradient {
     @apply bg-gradient-to-b from-snow via-snow to-mist bg-clip-text text-transparent;
   }
   .text-glow {
     text-shadow: 0 0 30px rgba(81, 154, 94, 0.35);
+  }
+  /* Sobre el metal, el brillo va con filtro (una sombra de texto tiñe el degradé de verde). */
+  .text-neon-gradient.text-glow {
+    text-shadow: none;
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 22px rgba(255, 255, 255, 0.16))
+      drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
   }
 
   .chip {

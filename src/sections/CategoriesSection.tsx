@@ -5,6 +5,7 @@ import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Spinner from '../components/ui/Spinner';
 import { useData } from '../context/DataContext';
 import { KIND_INFO } from '../lib/categoryKinds';
+import { useVotingFinished } from '../lib/voteState';
 import type { CategoryKind } from '../lib/types';
 
 const GROUP_ICON: Record<Exclude<CategoryKind, 'mods'>, LucideIcon> = {
@@ -37,8 +38,11 @@ function GroupHeader({ kind, first, last }: { kind: Exclude<CategoryKind, 'mods'
 
 export default function CategoriesSection() {
   const { categories: all, loading } = useData();
+  const finished = useVotingFinished();
   // Los moderadores no son una terna: tienen su propio agradecimiento más abajo en la home.
-  const categories = all.filter((c) => c.kind !== 'mods');
+  // Los datos de la comunidad se muestran recién cuando terminan las votaciones (junto con
+  // los ganadores); mientras tanto, solo las ternas que vota la comunidad.
+  const categories = all.filter((c) => c.kind !== 'mods' && (finished || c.kind !== 'community'));
   const numberOf = (id: string) => categories.findIndex((c) => c.id === id) + 1;
   const of = (kind: CategoryKind) => categories.filter((c) => c.kind === kind);
   const awards = categories.length;
@@ -52,12 +56,29 @@ export default function CategoriesSection() {
           eyebrow="Categorías oficiales"
           title={
             <>
-              {awards || 16} premios. <span className="text-neon-gradient">Una sola noche.</span>
+              {finished ? (
+                <>
+                  {awards || 16} premios. <span className="text-neon-gradient">Una sola noche.</span>
+                </>
+              ) : (
+                <>
+                  {awards || 8} ternas. <span className="text-neon-gradient">Vos decidís.</span>
+                </>
+              )}
             </>
           }
         >
-          Los datos de la comunidad se anuncian directo. <strong className="text-snow">Las ternas de contenido y las menciones especiales
-          las vota la comunidad</strong>: un voto por categoría.
+          {finished ? (
+            <>
+              Los datos de la comunidad se anuncian directo. <strong className="text-snow">Las ternas de contenido y las menciones
+              especiales las votó la comunidad</strong>: un voto por categoría.
+            </>
+          ) : (
+            <>
+              <strong className="text-snow">Las ternas de contenido y las menciones especiales las vota la comunidad</strong>: un voto
+              por categoría. Los datos de la comunidad se revelan junto con los ganadores.
+            </>
+          )}
           {awards > 0 && (
             <div className="mt-6 flex justify-center">
               <Link to="/presentacion" className="btn-ghost">

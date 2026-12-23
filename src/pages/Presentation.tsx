@@ -9,7 +9,8 @@ import Particles from '../components/fx/Particles';
 import Spinner from '../components/ui/Spinner';
 import { CategoryIcon } from '../lib/icons';
 import { KIND_INFO } from '../lib/categoryKinds';
-import { buildSlides, isSectionStart, pad2, type Slide } from '../lib/presentation';
+import { buildSlides, isSectionStart, pad2, stageKey, type Slide } from '../lib/presentation';
+import { useVotingFinished } from '../lib/voteState';
 
 /** Tras este tiempo sin mover el mouse se ocultan los controles (pantalla limpia para el stream). */
 const IDLE_MS = 2800;
@@ -28,6 +29,8 @@ function slideLabel(s: Slide, total: number) {
       return `Terna ${pad2(s.number)} de ${pad2(total)} · ${s.category.name}`;
     case 'nominee':
       return `${s.category.name} · Nominado ${s.index + 1} de ${s.count}`;
+    case 'lineup':
+      return `${s.category.name} · Todos los nominados`;
     case 'winner':
       return `${s.category.name} · Ganador`;
     case 'mods':
@@ -41,6 +44,7 @@ function nextLabel(cur: Slide, next: Slide | undefined) {
   if (!next) return null;
   if (cur.type === 'cover') return 'Empezar';
   if (next.type === 'nominee' && cur.type === 'terna') return 'Ver nominados';
+  if (next.type === 'lineup') return 'Ver todos';
   if (next.type === 'winner') return 'Revelar ganador';
   if (next.type === 'terna') return 'Siguiente terna';
   if (next.type === 'end') return 'Finalizar';
@@ -58,9 +62,17 @@ export default function Presentation() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
+  // Igual que en el home: los datos de la comunidad aparecen recién al terminar las votaciones.
+  const finished = useVotingFinished();
   const { slides, totalTernas } = useMemo(
-    () => buildSlides(categories, nomineesByCategory, winners, nomineeById),
-    [categories, nomineesByCategory, winners, nomineeById],
+    () =>
+      buildSlides(
+        finished ? categories : categories.filter((c) => c.kind !== 'community'),
+        nomineesByCategory,
+        winners,
+        nomineeById,
+      ),
+    [finished, categories, nomineesByCategory, winners, nomineeById],
   );
 
   // Posición actual: se guarda en la URL (?s=...) para no perderla al recargar.
@@ -290,7 +302,7 @@ export default function Presentation() {
       ) : (
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.div
-            key={slide.key}
+            key={stageKey(slide)}
             custom={dir}
             variants={variants}
             initial="enter"

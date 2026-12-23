@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { ChevronDown, Sparkles } from 'lucide-react';
 import Particles from '../components/fx/Particles';
-import Trophy from '../components/fx/Trophy';
+import copaUrl from '../assets/copa.webp';
 import Countdown from '../components/Countdown';
 import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import { useData } from '../context/DataContext';
@@ -66,7 +66,14 @@ export default function Hero() {
             className="relative"
           >
             <div className="animate-floaty will-change-transform">
-              <Trophy className="h-40 w-32 sm:h-52 sm:w-44" />
+              <img
+                src={copaUrl}
+                alt="Copa de los premios"
+                width={515}
+                height={640}
+                decoding="async"
+                className="h-44 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-60"
+              />
             </div>
           </motion.div>
           <div className="absolute -bottom-3 h-8 w-48 rounded-[50%] bg-[radial-gradient(ellipse,rgba(81,154,94,.45),transparent_70%)]" />
