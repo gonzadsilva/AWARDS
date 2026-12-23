@@ -54,6 +54,8 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 | **Menciones especiales** | Chatter más gracioso, Bardero del año, Streamer del año | Sí: 3–5 personas nominadas |
 | **Moderadores** | Mención especial a los mods | No: agradecimiento en bloque, sin ganador |
 
+**Modo presentación (`/presentacion`):** pantalla completa para la gala o el stream. Muestra cada terna en grande y después sus nominados, de a uno; si los ganadores ya se publicaron, revela el de cada terna al final, y cierra con el agradecimiento a los mods. Se maneja con las flechas, Espacio o un presentador (clicker), con los botones de abajo o deslizando en el celular. ↓/↑ saltan de terna, **F** pone pantalla completa, **I** abre el índice. Los controles se esconden solos si no movés el mouse. Nunca muestra votos. Se abre desde la sección Categorías del home o desde el panel (**Modo presentación**).
+
 ### 2.3 Crear tu usuario de administrador
 1. **Authentication → Users → Add user → Create new user**: tu email y una contraseña fuerte. Marcá **Auto Confirm User**.
 2. Abrí [`supabase/03_make_admin.sql`](supabase/03_make_admin.sql), reemplazá `TU_EMAIL_AQUI@ejemplo.com` por ese email y ejecutalo. La consulta final tiene que mostrar tu email.

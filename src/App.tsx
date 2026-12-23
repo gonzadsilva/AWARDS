@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { DataProvider } from './context/DataContext';
 import { VotesProvider } from './context/VotesContext';
@@ -12,6 +12,8 @@ import { scrollToTarget } from './lib/smoothScroll';
 
 // El panel se carga aparte: los visitantes nunca descargan su código.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
+// El modo presentación también va aparte (solo lo descarga quien lo abre).
+const Presentation = lazy(() => import('./pages/Presentation'));
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -51,15 +53,35 @@ export default function App() {
         <Route
           element={
             <DataProvider>
-              <VotesProvider>
-                <PublicLayout />
-              </VotesProvider>
+              <Outlet />
             </DataProvider>
           }
         >
-          <Route index element={<Home />} />
-          <Route path="categoria/:slug" element={<CategoryPage />} />
-          <Route path="*" element={<NotFound />} />
+          <Route
+            path="presentacion"
+            element={
+              <Suspense
+                fallback={
+                  <div className="grid min-h-dvh place-items-center">
+                    <Spinner label="Cargando presentación…" />
+                  </div>
+                }
+              >
+                <Presentation />
+              </Suspense>
+            }
+          />
+          <Route
+            element={
+              <VotesProvider>
+                <PublicLayout />
+              </VotesProvider>
+            }
+          >
+            <Route index element={<Home />} />
+            <Route path="categoria/:slug" element={<CategoryPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
     </MotionConfig>

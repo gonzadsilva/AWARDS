@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
-import { BarChart3, Crown, ExternalLink, Film, LayoutDashboard, LayoutGrid, LogOut, RotateCcw, Settings, Users } from 'lucide-react';
+import { BarChart3, Crown, ExternalLink, Film, LayoutDashboard, LayoutGrid, LogOut, Presentation, RotateCcw, Settings, Users } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import BrandLogo from '../components/BrandLogo';
 import { AdminDataProvider, useAdmin } from './AdminData';
@@ -84,6 +84,9 @@ export default function AdminShell({ email }: { email: string }) {
             <p className="truncate px-2 text-xs text-snow/40" title={email}>
               {email}
             </p>
+            <a href="/presentacion" target="_blank" rel="noopener" className="btn-ghost w-full !justify-start !py-2 !text-[10px]">
+              <Presentation className="h-3.5 w-3.5" /> Modo presentación
+            </a>
             <a href="/" target="_blank" rel="noopener" className="btn-subtle w-full !justify-start !py-2 !text-[10px]">
               <ExternalLink className="h-3.5 w-3.5" /> Ver sitio público
             </a>
@@ -100,6 +103,9 @@ export default function AdminShell({ email }: { email: string }) {
               Panel <span className="text-neon">LuKaQuu</span>
             </p>
             <div className="flex gap-2">
+              <a href="/presentacion" target="_blank" rel="noopener" className="grid h-9 w-9 place-items-center rounded-lg border border-neon/40 text-neon" aria-label="Modo presentación">
+                <Presentation className="h-4 w-4" />
+              </a>
               <a href="/" target="_blank" rel="noopener" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10" aria-label="Ver sitio">
                 <ExternalLink className="h-4 w-4" />
               </a>
