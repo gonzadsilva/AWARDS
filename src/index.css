@@ -108,7 +108,59 @@
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     text-shadow: none;
-    filter: drop-shadow(0 0 1px rgba(210, 255, 220, 0.4)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+    /* Relieve 3D: un filo de luz arriba y capas cada vez más oscuras hacia abajo (la
+       "extrusión"), más una sombra que la despega del fondo. Las medidas van en em para
+       que la profundidad sea proporcional al tamaño del texto. */
+    filter: var(--metal-3d);
+  }
+  :root {
+    --metal-3d: drop-shadow(0 -0.012em 0 rgba(235, 255, 238, 0.55)) drop-shadow(0 0.012em 0 #2f7d3d)
+      drop-shadow(0 0.012em 0 #276d34) drop-shadow(0 0.012em 0 #205e2c) drop-shadow(0 0.012em 0 #1a4f25)
+      drop-shadow(0 0.012em 0 #14411d) drop-shadow(0 0.012em 0 #0f3317) drop-shadow(0 0.06em 0.09em rgba(0, 0, 0, 0.65));
+  }
+  /* Nombre del ganador (presentación): cromo platinado con relieve 3D. */
+  .text-platinum {
+    background-image: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #f3f4f4 18%,
+      #c9cccb 38%,
+      #8d918f 48%,
+      #5d615f 52%,
+      #b7bbb9 60%,
+      #f1f2f2 74%,
+      #ffffff 84%,
+      #a9adab 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .platinum-3d {
+    filter: drop-shadow(0 -0.01em 0 rgba(255, 255, 255, 0.7)) drop-shadow(0 0.012em 0 #9a9e9c)
+      drop-shadow(0 0.012em 0 #7e8280) drop-shadow(0 0.012em 0 #646866) drop-shadow(0 0.012em 0 #4c504e)
+      drop-shadow(0 0.012em 0 #383b3a) drop-shadow(0 0.07em 0.1em rgba(0, 0, 0, 0.7))
+      drop-shadow(0 0 0.3em rgba(81, 154, 94, 0.35));
+  }
+  /* Destello que recorre un texto (se usa en una copia superpuesta del texto). */
+  .text-shine {
+    background-image: linear-gradient(105deg, transparent 0%, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%, transparent 100%);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: text-shine 3.2s ease-in-out infinite;
+  }
+  @keyframes text-shine {
+    0% {
+      background-position: 150% 0;
+    }
+    55%,
+    100% {
+      background-position: -50% 0;
+    }
   }
   .text-gold-gradient {
     @apply bg-gradient-to-b from-snow via-snow to-mist bg-clip-text text-transparent;
@@ -119,8 +171,7 @@
   /* Sobre el metal, el brillo va con filtro (una sombra de texto se pintaría encima del degradé). */
   .text-neon-gradient.text-glow {
     text-shadow: none;
-    filter: drop-shadow(0 0 1px rgba(210, 255, 220, 0.45)) drop-shadow(0 0 22px rgba(81, 154, 94, 0.4))
-      drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+    filter: var(--metal-3d) drop-shadow(0 0 0.18em rgba(81, 154, 94, 0.45));
   }
 
   .chip {

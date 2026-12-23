@@ -1,11 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Clapperboard, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Clapperboard, Crown, ShieldCheck } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { DemoBadge } from '../ui/Bits';
 import BrandLogo, { LOGO_URL } from '../BrandLogo';
 import Trophy from '../fx/Trophy';
-import Burst from '../fx/Burst';
 import Particles from '../fx/Particles';
 import VideoPlayer from '../VideoPlayer';
 import { CategoryIcon } from '../../lib/icons';
@@ -342,7 +341,7 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
 
 /* ──────────────────── Todos los nominados + ganador ──────────────────── */
 
-type StagePhase = 'idle' | 'spin' | 'lock' | 'reveal';
+type StagePhase = 'idle' | 'spin' | 'lock' | 'blackout' | 'reveal';
 type TileState = 'normal' | 'lit' | 'dim' | 'winner' | 'out';
 
 const TILE_ANIM: Record<TileState, { opacity: number; scale: number; y: number }> = {
@@ -408,65 +407,287 @@ function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; ca
   );
 }
 
-/** Gran revelación: trofeo, foto y nombre del ganador letra por letra. */
+/** "Y el ganador es…": letras que se enfocan una por una, con un destello metálico que las recorre. */
+function SuspenseText({ intense }: { intense: boolean }) {
+  const text = 'Y el ganador es';
+  const letters = Array.from(text);
+  const cls = 'font-display text-[clamp(1.8rem,5vw,4.2rem)] font-black uppercase leading-none tracking-tight';
+  return (
+    <motion.div
+      key="drum"
+      className="relative inline-flex items-end"
+      exit={{ opacity: 0, scale: 1.15, filter: 'blur(8px)' }}
+      transition={{ duration: 0.35 }}
+    >
+      <motion.p
+        className={cls}
+        aria-label={`${text}…`}
+        animate={intense ? { scale: [1, 1.045, 1] } : { scale: 1 }}
+        transition={intense ? { duration: 0.55, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}
+      >
+        <span className="relative inline-block">
+          {letters.map((ch, i) => (
+            <motion.span
+              key={i}
+              aria-hidden
+              className="inline-block"
+              initial={{ opacity: 0, y: '0.5em', filter: 'blur(14px)', scale: 1.6 }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
+              transition={{ delay: i * 0.04, duration: 0.55, ease }}
+            >
+              {ch === ' ' ? '\u00A0' : ch}
+            </motion.span>
+          ))}
+          {/* destello que recorre las letras */}
+          <motion.span
+            aria-hidden
+            className="text-shine pointer-events-none absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: letters.length * 0.04 + 0.4 }}
+          >
+            {letters.map((ch, i) => (
+              <span key={i} className="inline-block">
+                {ch === ' ' ? '\u00A0' : ch}
+              </span>
+            ))}
+          </motion.span>
+        </span>
+        {[0, 1, 2].map((i) => (
+          <motion.span
+            key={i}
+            aria-hidden
+            className="inline-block text-neon"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0.2, 1, 0.2], y: [0, '-0.18em', 0] }}
+            transition={{ delay: 0.7 + i * 0.15, duration: 0.8, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            .
+          </motion.span>
+        ))}
+      </motion.p>
+    </motion.div>
+  );
+}
+
+/** Confeti lanzado desde las dos esquinas de abajo y una lluvia desde arriba. */
+function Confetti() {
+  const pieces = useMemo(() => {
+    const colors = ['#519A5E', '#2A783A', '#FFFFFF', '#C9CCCB', '#8EE09B'];
+    const cannon = (side: 'l' | 'r') =>
+      Array.from({ length: 46 }, () => {
+        const dir = side === 'l' ? 1 : -1;
+        return {
+          side,
+          x: dir * (180 + Math.random() * 620),
+          peak: 380 + Math.random() * 420,
+          fall: 160 + Math.random() * 380,
+          rot: (Math.random() - 0.5) * 1080,
+          delay: Math.random() * 0.25,
+          dur: 2.2 + Math.random() * 1.4,
+          w: 6 + Math.random() * 7,
+          h: 10 + Math.random() * 10,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          round: Math.random() < 0.25,
+        };
+      });
+    const rain = Array.from({ length: 40 }, () => ({
+      left: Math.random() * 100,
+      drift: (Math.random() - 0.5) * 160,
+      rot: (Math.random() - 0.5) * 900,
+      delay: 0.3 + Math.random() * 1.2,
+      dur: 3 + Math.random() * 2,
+      w: 5 + Math.random() * 6,
+      h: 9 + Math.random() * 9,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    return { shots: [...cannon('l'), ...cannon('r')], rain };
+  }, []);
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
+      {pieces.shots.map((p, i) => (
+        <motion.span
+          key={`s${i}`}
+          className={`absolute bottom-0 block ${p.side === 'l' ? 'left-0' : 'right-0'} ${p.round ? 'rounded-full' : 'rounded-[2px]'}`}
+          style={{ width: p.w, height: p.round ? p.w : p.h, background: p.color }}
+          initial={{ x: 0, y: 20, rotate: 0, opacity: 1 }}
+          animate={{ x: [0, p.x * 0.7, p.x], y: [20, -p.peak, -p.peak + p.fall + 300], rotate: p.rot, opacity: [1, 1, 0] }}
+          transition={{ duration: p.dur, delay: p.delay, times: [0, 0.35, 1], ease: ['easeOut', 'easeIn'] }}
+        />
+      ))}
+      {pieces.rain.map((p, i) => (
+        <motion.span
+          key={`r${i}`}
+          className="absolute -top-6 block rounded-[2px]"
+          style={{ left: `${p.left}%`, width: p.w, height: p.h, background: p.color }}
+          initial={{ y: 0, x: 0, rotate: 0, opacity: 0 }}
+          animate={{ y: '110vh', x: p.drift, rotate: p.rot, opacity: [0, 1, 1, 0.6] }}
+          transition={{ duration: p.dur, delay: p.delay, ease: 'linear' }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Gran revelación, en capas: destello y ondas de choque, rayos de luz girando detrás del
+ * trofeo, el trofeo que sube con rebote, la foto con un anillo que late, el nombre en cromo
+ * 3D que se arma letra por letra desde el centro (con un destello que lo recorre),
+ * la placa de "Ganador" y confeti desde las esquinas.
+ */
 function WinnerHero({ category, nominee, settings }: { category: Category; nominee: Nominee; settings: EventSettings }) {
   const thumb = category.kind === 'clip' ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
   const letters = Array.from(nominee.name);
+  const mid = (letters.length - 1) / 2;
+  const nameCls =
+    'flex max-w-6xl flex-wrap justify-center font-display text-[clamp(2.6rem,8vw,7.5rem)] font-black uppercase leading-[0.95] tracking-tight';
+  const nameDone = 0.75 + (mid + 1) * 0.06 + 0.5;
+
   return (
-    <motion.div key="hero" className="relative mt-6 flex flex-col items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div
+      key="hero"
+      className="relative mt-4 flex flex-col items-center"
+      initial={{ opacity: 0 }}
+      // pequeño "golpe de cámara" en el impacto
+      animate={{ opacity: 1, x: [0, -7, 6, -4, 2, 0], y: [0, 3, -3, 2, 0, 0] }}
+      transition={{ opacity: { duration: 0.2 }, x: { delay: 0.12, duration: 0.45 }, y: { delay: 0.12, duration: 0.45 } }}
+    >
+      {/* destello + ondas de choque */}
       <motion.div
-        className="pointer-events-none fixed inset-0 bg-white"
-        initial={{ opacity: 0.85 }}
-        animate={{ opacity: 0 }}
-        transition={{ duration: 0.7 }}
+        className="pointer-events-none fixed inset-0 z-20 bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,rgba(255,255,255,.85)_25%,rgba(81,154,94,.35)_55%,transparent_75%)]"
+        initial={{ opacity: 1, scale: 0.6 }}
+        animate={{ opacity: 0, scale: 1.6 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
       />
+      {[0, 0.15, 0.32].map((d, i) => (
+        <motion.span
+          key={i}
+          aria-hidden
+          className={`pointer-events-none absolute left-1/2 top-[22%] h-64 w-64 rounded-full border-2 ${i === 1 ? 'border-neon/70' : 'border-white/60'}`}
+          style={{ x: '-50%', y: '-50%' }}
+          initial={{ scale: 0.2, opacity: 0.9 }}
+          animate={{ scale: 5, opacity: 0 }}
+          transition={{ delay: d, duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
+        />
+      ))}
+
+      {/* rayos de luz girando detrás del trofeo */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-[22%] h-[44rem] w-[44rem]"
+        style={{
+          x: '-50%',
+          y: '-50%',
+          background:
+            'repeating-conic-gradient(from 0deg, rgba(255,255,255,.14) 0deg 5deg, transparent 5deg 15deg, rgba(81,154,94,.16) 15deg 20deg, transparent 20deg 30deg)',
+          maskImage: 'radial-gradient(circle, black 8%, transparent 62%)',
+          WebkitMaskImage: 'radial-gradient(circle, black 8%, transparent 62%)',
+        }}
+        initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
+        animate={{ opacity: 1, scale: 1, rotate: 360 }}
+        transition={{ opacity: { duration: 0.6, delay: 0.2 }, scale: { duration: 0.9, delay: 0.2, ease }, rotate: { duration: 40, repeat: Infinity, ease: 'linear' } }}
+      />
+
+      {/* trofeo */}
       <div className="relative">
-        <Burst count={72} gold radius={380} />
         <motion.div
-          initial={{ y: 60, scale: 0.4, opacity: 0, rotate: -8 }}
-          animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 140, damping: 12 }}
+          className="absolute left-1/2 top-1/2 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.35),rgba(81,154,94,.25)_45%,transparent_70%)]"
+          style={{ x: '-50%', y: '-50%' }}
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: [0, 1.3, 1], opacity: [0, 1, 0.8] }}
+          transition={{ delay: 0.15, duration: 1 }}
+        />
+        <motion.div
+          initial={{ y: 140, scale: 0.3, opacity: 0, rotateY: -90, filter: 'blur(10px)' }}
+          animate={{ y: 0, scale: 1, opacity: 1, rotateY: 0, filter: 'blur(0px)' }}
+          transition={{ delay: 0.1, type: 'spring', stiffness: 120, damping: 11 }}
+          style={{ transformPerspective: 800 }}
         >
-          <Trophy variant="gold" className="h-32 w-24 sm:h-44 sm:w-36" />
+          <motion.div animate={{ y: [0, -8, 0] }} transition={{ delay: 1.4, duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
+            <Trophy variant="gold" className="h-32 w-24 sm:h-44 sm:w-36" />
+          </motion.div>
         </motion.div>
       </div>
+
+      {/* foto / miniatura */}
       <motion.div
-        className="-mt-3"
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.35, type: 'spring', stiffness: 200, damping: 14 }}
+        className="relative -mt-3"
+        initial={{ scale: 0, opacity: 0, rotate: -20 }}
+        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+        transition={{ delay: 0.45, type: 'spring', stiffness: 220, damping: 13 }}
       >
+        <motion.span
+          aria-hidden
+          className={`absolute inset-0 border-2 border-gold/70 ${thumb ? 'rounded-2xl' : 'rounded-full'}`}
+          animate={{ scale: [1, 1.35], opacity: [0.8, 0] }}
+          transition={{ delay: 0.9, duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
+        />
         {thumb ? (
           <img src={thumb} alt="" className="h-24 w-auto rounded-2xl object-cover ring-2 ring-gold ring-offset-4 ring-offset-abyss sm:h-32" />
         ) : (
           <Avatar name={nominee.name} src={nominee.avatar_url} gold className="!h-24 !w-24 !text-2xl sm:!h-32 sm:!w-32 sm:!text-3xl" />
         )}
       </motion.div>
-      <h2
-        className="mt-7 flex max-w-6xl flex-wrap justify-center font-display text-[clamp(2.4rem,7.5vw,7rem)] font-black uppercase leading-none tracking-tight"
-        aria-label={nominee.name}
+
+      {/* nombre: cromo 3D, se arma desde el centro */}
+      <div className="relative mt-7" style={{ perspective: 900 }}>
+        <h2 className={`platinum-3d ${nameCls}`} aria-label={nominee.name}>
+          {letters.map((ch, i) => (
+            <motion.span
+              key={i}
+              aria-hidden
+              className="text-platinum inline-block"
+              style={{ transformOrigin: '50% 100%' }}
+              initial={{ opacity: 0, rotateX: -100, y: '-0.4em', scale: 1.4, filter: 'blur(10px)' }}
+              animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1, filter: 'blur(0px)' }}
+              transition={{ delay: 0.75 + Math.abs(i - mid) * 0.06, type: 'spring', stiffness: 170, damping: 15 }}
+            >
+              {ch === ' ' ? '\u00A0' : ch}
+            </motion.span>
+          ))}
+        </h2>
+        {/* destello que recorre el nombre */}
+        <motion.div
+          aria-hidden
+          className={`text-shine pointer-events-none absolute inset-0 ${nameCls}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: nameDone }}
+        >
+          {letters.map((ch, i) => (
+            <span key={i} className="inline-block">
+              {ch === ' ' ? '\u00A0' : ch}
+            </span>
+          ))}
+        </motion.div>
+      </div>
+
+      {/* placa */}
+      <motion.div
+        className="mt-7 flex items-center gap-3"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: nameDone - 0.2, duration: 0.5, ease }}
       >
-        {letters.map((ch, i) => (
-          <motion.span
-            key={i}
-            aria-hidden
-            className="text-gold-gradient inline-block"
-            initial={{ opacity: 0, y: 40, rotateX: -90 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            transition={{ delay: 0.5 + i * 0.045, type: 'spring', stiffness: 220, damping: 16 }}
-          >
-            {ch === ' ' ? '\u00A0' : ch}
-          </motion.span>
-        ))}
-      </h2>
-      <motion.p
-        className="chip mt-6 border-gold/40 bg-gold/10 !px-4 !py-1.5 !text-[11px] text-gold"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-      >
-        Ganador · {settings.event_name} {settings.event_year}
-      </motion.p>
+        <motion.span
+          className="h-px bg-gradient-to-r from-transparent to-gold/70"
+          initial={{ width: 0 }}
+          animate={{ width: 72 }}
+          transition={{ delay: nameDone, duration: 0.6, ease }}
+        />
+        <span className="chip border-gold/50 bg-gold/10 !px-4 !py-1.5 !text-[11px] text-gold shadow-gold">
+          <Crown className="h-3.5 w-3.5" /> Ganador · {settings.event_name} {settings.event_year}
+        </span>
+        <motion.span
+          className="h-px bg-gradient-to-l from-transparent to-gold/70"
+          initial={{ width: 0 }}
+          animate={{ width: 72 }}
+          transition={{ delay: nameDone, duration: 0.6, ease }}
+        />
+      </motion.div>
+
+      <Confetti />
     </motion.div>
   );
 }
@@ -524,7 +745,9 @@ function FinalStage({
       setLit(winnerIdx);
       setPhase('lock');
     }, at));
-    timers.push(window.setTimeout(() => setPhase('reveal'), at + 1300));
+    // Apagón breve antes del golpe de la revelación.
+    timers.push(window.setTimeout(() => setPhase('blackout'), at + 1300));
+    timers.push(window.setTimeout(() => setPhase('reveal'), at + 1800));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Se reinicia solo si cambia la terna o el ganador (no con cada refresco de datos).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -532,10 +755,10 @@ function FinalStage({
 
   const tileState = (i: number): TileState => {
     if (phase === 'spin') return i === lit ? 'lit' : 'dim';
-    if (phase === 'lock') return i === winnerIdx ? 'winner' : 'out';
+    if (phase === 'lock' || phase === 'blackout') return i === winnerIdx ? 'winner' : 'out';
     return 'normal';
   };
-  const suspense = phase === 'spin' || phase === 'lock';
+  const suspense = phase === 'spin' || phase === 'lock' || phase === 'blackout';
 
   return (
     <div className="relative flex w-full flex-col items-center text-center">
@@ -556,6 +779,18 @@ function FinalStage({
           {phase === 'reveal' && <Particles density={1} gold />}
         </div>
       )}
+      <AnimatePresence>
+        {phase === 'blackout' && (
+          <motion.div
+            key="blackout"
+            className="pointer-events-none fixed inset-0 z-10 bg-black"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.94 }}
+            exit={{ opacity: 0, transition: { duration: 0.6 } }}
+            transition={{ duration: 0.35, ease: 'easeIn' }}
+          />
+        )}
+      </AnimatePresence>
 
       <div className="relative flex w-full flex-col items-center">
         <span className={`chip bg-abyss/80 !px-3 !py-1.5 text-snow/80 ${winner ? 'border-gold/30' : 'border-neon/30'}`}>
@@ -569,26 +804,7 @@ function FinalStage({
               <div className="mt-4 h-[clamp(2.6rem,6vw,5rem)]">
                 <AnimatePresence mode="wait">
                   {suspense ? (
-                    <motion.p
-                      key="drum"
-                      className="font-display text-[clamp(1.8rem,5vw,4.2rem)] font-black uppercase leading-none tracking-tight"
-                      initial={{ opacity: 0, letterSpacing: '0.3em' }}
-                      animate={{ opacity: 1, letterSpacing: '-0.01em' }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.8, ease: 'easeOut' }}
-                    >
-                      Y el ganador es
-                      {[0, 1, 2].map((i) => (
-                        <motion.span
-                          key={i}
-                          className="text-neon"
-                          animate={{ opacity: [0.15, 1, 0.15] }}
-                          transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.2 }}
-                        >
-                          .
-                        </motion.span>
-                      ))}
-                    </motion.p>
+                    <SuspenseText key="drum" intense={phase !== 'spin'} />
                   ) : (
                     <motion.h2
                       key="title"
