@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Link } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Database, Eye, EyeOff, KeyRound, Lock, ShieldAlert } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -9,6 +9,10 @@ import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import Spinner from '../components/ui/Spinner';
 import { ConfirmProvider, ToastProvider } from './ui';
 import AdminShell from './AdminShell';
+import { DataProvider } from '../context/DataContext';
+
+// Modo presentación: solo para el admin (se carga aparte, al abrirlo).
+const Presentation = lazy(() => import('../pages/Presentation'));
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -209,10 +213,34 @@ export default function AdminApp() {
   if (!isAdmin) return <NotAdmin email={session.user.email} />;
 
   return (
-    <ToastProvider>
-      <ConfirmProvider>
-        <AdminShell email={session.user.email ?? ''} />
-      </ConfirmProvider>
-    </ToastProvider>
+    <Routes>
+      {/* Pantalla completa, sin la barra del panel. Usa los mismos datos públicos que el sitio. */}
+      <Route
+        path="presentacion"
+        element={
+          <DataProvider>
+            <Suspense
+              fallback={
+                <div className="grid min-h-dvh place-items-center">
+                  <Spinner label="Cargando presentación…" />
+                </div>
+              }
+            >
+              <Presentation />
+            </Suspense>
+          </DataProvider>
+        }
+      />
+      <Route
+        path="*"
+        element={
+          <ToastProvider>
+            <ConfirmProvider>
+              <AdminShell email={session.user.email ?? ''} />
+            </ConfirmProvider>
+          </ToastProvider>
+        }
+      />
+    </Routes>
   );
 }

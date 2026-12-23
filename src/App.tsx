@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { DataProvider } from './context/DataContext';
 import { VotesProvider } from './context/VotesContext';
@@ -12,8 +12,6 @@ import { scrollToTarget } from './lib/smoothScroll';
 
 // El panel se carga aparte: los visitantes nunca descargan su código.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
-// El modo presentación también va aparte (solo lo descarga quien lo abre).
-const Presentation = lazy(() => import('./pages/Presentation'));
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -57,20 +55,8 @@ export default function App() {
             </DataProvider>
           }
         >
-          <Route
-            path="presentacion"
-            element={
-              <Suspense
-                fallback={
-                  <div className="grid min-h-dvh place-items-center">
-                    <Spinner label="Cargando presentación…" />
-                  </div>
-                }
-              >
-                <Presentation />
-              </Suspense>
-            }
-          />
+          {/* El modo presentación es solo del panel (pide login de admin). */}
+          <Route path="presentacion" element={<Navigate to="/admin/presentacion" replace />} />
           <Route
             element={
               <VotesProvider>

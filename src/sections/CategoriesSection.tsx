@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom';
-import { Clapperboard, Presentation, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { Clapperboard, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import CategoryCard from '../components/CategoryCard';
 import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Spinner from '../components/ui/Spinner';
@@ -78,13 +77,6 @@ export default function CategoriesSection() {
               <strong className="text-snow">Las ternas de contenido y las menciones especiales las vota la comunidad</strong>: un voto
               por categoría. Los datos de la comunidad se revelan junto con los ganadores.
             </>
-          )}
-          {awards > 0 && (
-            <div className="mt-6 flex justify-center">
-              <Link to="/presentacion" className="btn-ghost">
-                <Presentation className="h-4 w-4" /> Ver en modo presentación
-              </Link>
-            </div>
           )}
         </SectionHeading>
 

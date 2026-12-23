@@ -10,7 +10,6 @@ import Spinner from '../components/ui/Spinner';
 import { CategoryIcon } from '../lib/icons';
 import { KIND_INFO } from '../lib/categoryKinds';
 import { buildSlides, isSectionStart, pad2, stageKey, type Slide } from '../lib/presentation';
-import { useVotingFinished } from '../lib/voteState';
 
 /** Tras este tiempo sin mover el mouse se ocultan los controles (pantalla limpia para el stream). */
 const IDLE_MS = 2800;
@@ -62,17 +61,11 @@ export default function Presentation() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
-  // Igual que en el home: los datos de la comunidad aparecen recién al terminar las votaciones.
-  const finished = useVotingFinished();
+  // La presentación muestra todas las ternas, también los datos de la comunidad (en el home
+  // se ocultan hasta los ganadores para no spoilear; acá los presenta LuKaQuu en la gala).
   const { slides, totalTernas } = useMemo(
-    () =>
-      buildSlides(
-        finished ? categories : categories.filter((c) => c.kind !== 'community'),
-        nomineesByCategory,
-        winners,
-        nomineeById,
-      ),
-    [finished, categories, nomineesByCategory, winners, nomineeById],
+    () => buildSlides(categories, nomineesByCategory, winners, nomineeById),
+    [categories, nomineesByCategory, winners, nomineeById],
   );
 
   // Posición actual: se guarda en la URL (?s=...) para no perderla al recargar.
@@ -109,7 +102,7 @@ export default function Presentation() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     const histIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (histIdx > 0) navigate(-1);
-    else navigate('/');
+    else navigate('/admin');
   }, [navigate]);
 
   // Pantalla completa

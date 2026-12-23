@@ -720,7 +720,7 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
           Volver a empezar
         </button>
         <button onClick={onExit} className="btn-neon">
-          Ir al sitio
+          Salir
         </button>
       </motion.div>
     </div>

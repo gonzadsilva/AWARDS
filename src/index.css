@@ -84,22 +84,22 @@
     @apply font-display text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl;
   }
 
-  /* Palabras destacadas de los títulos: acabado metálico platinado (cromo).
-     Degradé vertical con una franja oscura al medio, como el reflejo del horizonte
-     en el metal, y un borde de luz para que resalte sobre el fondo oscuro.
-     (El nombre "neon" se mantiene por compatibilidad con el código.) */
+  /* Palabras destacadas de los títulos: el verde del canal con acabado metálico.
+     Degradé vertical: reflejo claro arriba, el verde del canal, una franja oscura al
+     medio (el "horizonte" del metal) y un rebote de luz abajo; más un borde de luz
+     para que resalte sobre el fondo oscuro. */
   .text-neon-gradient {
     background-image: linear-gradient(
       180deg,
-      #ffffff 0%,
-      #f1f3f2 16%,
-      #c9cdcb 36%,
-      #8e9390 47%,
-      #5c615e 51%,
-      #a9aeab 57%,
-      #e9ecea 70%,
-      #ffffff 80%,
-      #b3b7b5 100%
+      #f2fbf3 0%,
+      #b9e4c1 14%,
+      #74c182 32%,
+      #519a5e 44%,
+      #1c5228 50%,
+      #2a783a 55%,
+      #5eae6b 68%,
+      #c4ecca 82%,
+      #6db478 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -108,7 +108,7 @@
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     text-shadow: none;
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 0 1px rgba(210, 255, 220, 0.4)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
   }
   .text-gold-gradient {
     @apply bg-gradient-to-b from-snow via-snow to-mist bg-clip-text text-transparent;
@@ -116,10 +116,10 @@
   .text-glow {
     text-shadow: 0 0 30px rgba(81, 154, 94, 0.35);
   }
-  /* Sobre el metal, el brillo va con filtro (una sombra de texto tiñe el degradé de verde). */
+  /* Sobre el metal, el brillo va con filtro (una sombra de texto se pintaría encima del degradé). */
   .text-neon-gradient.text-glow {
     text-shadow: none;
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 22px rgba(255, 255, 255, 0.16))
+    filter: drop-shadow(0 0 1px rgba(210, 255, 220, 0.45)) drop-shadow(0 0 22px rgba(81, 154, 94, 0.4))
       drop-shadow(0 4px 12px rgba(0, 0, 0, 0.55));
   }
 
