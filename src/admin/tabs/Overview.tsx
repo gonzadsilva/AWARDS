@@ -29,13 +29,16 @@ export default function Overview() {
   const clipsWithoutVideo = nominees.filter((n) => clipCats.has(n.category_id) && !n.video_url).length;
   const awardIds = new Set(awards.map((c) => c.id));
   const chosen = winners.filter((w) => w.nominee_id && awardIds.has(w.category_id)).length;
+  const communityIds = new Set(awards.filter((c) => !isVotableCategory(c)).map((c) => c.id));
+  const communityChosen = winners.filter((w) => w.nominee_id && communityIds.has(w.category_id)).length;
   const revealed = winners.filter((w) => w.revealed && w.nominee_id && awardIds.has(w.category_id)).length;
 
   const todo: Array<{ text: string; to: string }> = [];
   if (!settings.event_date) todo.push({ text: 'Configurar la fecha del evento (el contador muestra "MUY PRONTO").', to: '/admin/configuracion' });
   if (demo) todo.push({ text: `Hay ${demo} nominados de demostración. Reemplazalos o eliminalos.`, to: '/admin/nominados' });
   if (clipsWithoutVideo) todo.push({ text: `${clipsWithoutVideo} nominados de categorías de clips no tienen video.`, to: '/admin/videos' });
-  if (chosen < awards.length) todo.push({ text: `Faltan elegir ${awards.length - chosen} ganadores.`, to: '/admin/ganadores' });
+  if (communityChosen < communityIds.size)
+    todo.push({ text: `Faltan elegir ${communityIds.size - communityChosen} ganadores de datos de la comunidad.`, to: '/admin/ganadores' });
 
   return (
     <>
@@ -45,7 +48,7 @@ export default function Overview() {
         <Stat label="Votos totales" value={totalVotes.toLocaleString('es-AR')} Icon={Vote} sub="Privado: solo vos lo ves" />
         <Stat label="Categorías activas" value={active.length} Icon={LayoutGrid} sub={`${categories.length} en total`} />
         <Stat label="Nominados" value={nominees.length} Icon={Users} sub={demo ? `${demo} de demostración` : 'Todos reales'} />
-        <Stat label="Ganadores revelados" value={`${revealed}/${awards.length}`} Icon={Crown} sub={`${chosen} elegidos`} />
+        <Stat label="Ganadores revelados" value={`${revealed}/${awards.length}`} Icon={Crown} sub={`${chosen} definidos`} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">

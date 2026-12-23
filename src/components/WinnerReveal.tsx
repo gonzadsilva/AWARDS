@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { RotateCcw, X } from 'lucide-react';
+import { ChevronRight, RotateCcw, X } from 'lucide-react';
 import Trophy from './fx/Trophy';
 import Burst from './fx/Burst';
 import Particles from './fx/Particles';
@@ -12,9 +12,14 @@ import { playSound } from '../lib/sound';
 import { lockScroll, unlockScroll } from '../lib/smoothScroll';
 import type { Category, Nominee } from '../lib/types';
 
+/** Tiempo que queda a la vista cada ganador en la ceremonia antes de pasar al siguiente. */
+const AUTO_NEXT_MS = 7000;
+
 /**
- * Ceremonia de revelación a pantalla completa:
+ * Revelación a pantalla completa:
  * "Y EL GANADOR ES..." → destello → trofeo dorado → nombre del ganador.
+ * Con `ceremony` se usa para la ceremonia automática: muestra "Premio N de M",
+ * los botones Siguiente / Saltear, y avanza solo (salvo que el ganador tenga video).
  */
 export default function WinnerReveal({
   open,
@@ -23,6 +28,7 @@ export default function WinnerReveal({
   nominee,
   eventName,
   year,
+  ceremony,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,18 +36,27 @@ export default function WinnerReveal({
   nominee: Nominee | null;
   eventName: string;
   year: number;
+  ceremony?: { index: number; total: number; onNext: () => void };
 }) {
-  const [phase, setPhase] = useState<'drum' | 'reveal'>('drum');
   const [run, setRun] = useState(0);
+  // La fase se deriva de la clave del premio actual: al pasar al siguiente (o repetir)
+  // vuelve sola a "Y el ganador es...", sin mostrar ni un cuadro del nombre antes de tiempo.
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const itemKey = `${category?.id ?? ''}-${run}`;
+  const phase: 'drum' | 'reveal' = open && revealedKey === itemKey ? 'reveal' : 'drum';
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const nextRef = useRef(ceremony?.onNext);
+  nextRef.current = ceremony?.onNext;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const autoNext = !!ceremony && phase === 'reveal' && !nominee?.video_url;
 
   useEffect(() => {
     if (!open) return;
-    setPhase('drum');
+    scrollRef.current?.scrollTo({ top: 0 });
     playSound('drumroll');
     const t = setTimeout(() => {
-      setPhase('reveal');
+      setRevealedKey(itemKey);
       playSound('fanfare');
     }, 2900);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
@@ -51,11 +66,19 @@ export default function WinnerReveal({
     lockScroll();
     return () => {
       clearTimeout(t);
+      setRevealedKey(null);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
       unlockScroll();
     };
-  }, [open, run]);
+  }, [open, itemKey]);
+
+  // Ceremonia: pasa solo al siguiente ganador (si tiene video, espera a que toquen "Siguiente").
+  useEffect(() => {
+    if (!open || !autoNext) return;
+    const t = setTimeout(() => nextRef.current?.(), AUTO_NEXT_MS);
+    return () => clearTimeout(t);
+  }, [open, autoNext, itemKey]);
 
   if (!category || !nominee) return null;
   const letters = Array.from(nominee.name);
@@ -64,6 +87,7 @@ export default function WinnerReveal({
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={scrollRef}
           data-lenis-prevent
           className="fixed inset-0 z-[90] overflow-y-auto bg-[#0a0b0a]"
           initial={{ opacity: 0 }}
@@ -102,18 +126,18 @@ export default function WinnerReveal({
             <button
               onClick={onClose}
               className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/70 text-snow/70 hover:text-snow"
-              aria-label="Cerrar"
+              aria-label={ceremony ? 'Saltear ceremonia' : 'Cerrar'}
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="relative flex min-h-full flex-col items-center justify-center px-5 py-20 text-center">
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center">
+          <div className={`relative flex min-h-full flex-col items-center justify-center px-5 py-20 text-center ${ceremony ? 'pb-32' : ''}`}>
+            <motion.div key={`head-${itemKey}`} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center">
               <span className="grid h-12 w-12 place-items-center rounded-2xl border border-gold/40 bg-gold/10 text-gold">
                 <CategoryIcon name={category.icon} className="h-6 w-6" />
               </span>
-              <p className="eyebrow mt-4 !text-gold">Categoría</p>
+              <p className="eyebrow mt-4 !text-gold">{ceremony ? `Premio ${ceremony.index + 1} de ${ceremony.total}` : 'Categoría'}</p>
               <h2 className="mt-2 max-w-3xl font-display text-lg font-extrabold uppercase tracking-tight text-snow sm:text-2xl">
                 {category.name}
               </h2>
@@ -122,7 +146,7 @@ export default function WinnerReveal({
             <AnimatePresence mode="wait">
               {phase === 'drum' ? (
                 <motion.div
-                  key={`drum-${run}`}
+                  key={`drum-${itemKey}`}
                   className="mt-16 sm:mt-20"
                   exit={{ opacity: 0, scale: 1.3 }}
                   transition={{ duration: 0.35 }}
@@ -159,7 +183,7 @@ export default function WinnerReveal({
                   </motion.div>
                 </motion.div>
               ) : (
-                <motion.div key={`reveal-${run}`} className="relative mt-8 flex w-full max-w-3xl flex-col items-center">
+                <motion.div key={`reveal-${itemKey}`} className="relative mt-8 flex w-full max-w-3xl flex-col items-center">
                   <motion.div
                     className="pointer-events-none fixed inset-0 bg-white"
                     initial={{ opacity: 0.85 }}
@@ -240,6 +264,40 @@ export default function WinnerReveal({
               )}
             </AnimatePresence>
           </div>
+
+          {ceremony && (
+            <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0a0b0a] via-[#0a0b0a]/90 to-transparent px-4 pb-5 pt-10 sm:px-8">
+              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+                <div className="flex gap-1.5" aria-hidden>
+                  {Array.from({ length: ceremony.total }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 rounded-full transition-all ${i === ceremony.index ? 'w-6 bg-gold' : i < ceremony.index ? 'w-1.5 bg-gold/50' : 'w-1.5 bg-white/15'}`}
+                    />
+                  ))}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button onClick={onClose} className="btn-subtle !px-4 !py-2.5 !text-[11px]">
+                    Saltear
+                  </button>
+                  <button onClick={() => ceremony.onNext()} className="btn-gold !px-4 !py-2.5 !text-[11px]">
+                    {ceremony.index + 1 < ceremony.total ? 'Siguiente' : 'Ver todos'} <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              {autoNext && (
+                <div className="mx-auto mt-3 h-0.5 max-w-3xl overflow-hidden rounded-full bg-white/10">
+                  <motion.div
+                    key={`auto-${itemKey}`}
+                    className="h-full bg-gold/70"
+                    initial={{ width: '0%' }}
+                    animate={{ width: '100%' }}
+                    transition={{ duration: AUTO_NEXT_MS / 1000, ease: 'linear' }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>,

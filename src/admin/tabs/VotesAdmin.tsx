@@ -30,7 +30,7 @@ export default function VotesAdmin() {
         title: 'Cerrar todas las votaciones',
         danger: true,
         confirmLabel: 'Cerrar votaciones',
-        message: 'Nadie podrá votar en ninguna categoría hasta que vuelvas a abrirlas. El sitio mostrará "LAS VOTACIONES HAN FINALIZADO".',
+        message: 'Nadie podrá votar en ninguna categoría hasta que vuelvas a abrirlas. El sitio mostrará "LAS VOTACIONES HAN FINALIZADO". Los ganadores de las ternas votadas se calculan con los votos y TODOS los ganadores se publican automáticamente en la home, con la ceremonia de revelación.',
       });
       if (!ok) return;
     }
@@ -42,8 +42,18 @@ export default function VotesAdmin() {
     await reload();
   };
 
+  // ¿Este cierre termina las votaciones? (entonces se publican los ganadores)
+  const confirmFinish = async () =>
+    confirm({
+      title: 'Terminar las votaciones',
+      danger: true,
+      confirmLabel: 'Cerrar y publicar',
+      message: `Con este cierre no queda ninguna terna abierta. Los ganadores de las ternas votadas se calculan con los votos y TODOS los ganadores se publican automáticamente en la home, con la ceremonia de revelación.`,
+    });
+
   const setAllCategories = async (open: boolean) => {
     if (!supabase) return;
+    if (!open && settings.voting_open && !(await confirmFinish())) return;
     setBusy(true);
     const { error } = await supabase.from('categories').update({ voting_open: open }).in('kind', VOTABLE_KINDS);
     setBusy(false);
@@ -54,6 +64,8 @@ export default function VotesAdmin() {
 
   const toggleCategory = async (c: Category, open: boolean) => {
     if (!supabase) return;
+    const othersOpen = categories.some((x) => x.id !== c.id && x.is_active && x.voting_open);
+    if (!open && settings.voting_open && c.is_active && !othersOpen && !(await confirmFinish())) return;
     const { error } = await supabase.from('categories').update({ voting_open: open }).eq('id', c.id);
     if (error) return toast('error', errMsg(error));
     toast('ok', `${c.name}: votación ${open ? 'abierta' : 'cerrada'}.`);

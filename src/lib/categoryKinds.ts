@@ -45,3 +45,13 @@ type K = Pick<Category, 'kind'> | undefined | null;
 export const isVotableCategory = (c: K) => !!c && KIND_INFO[c.kind]?.votable === true;
 export const hasWinner = (c: K) => !!c && KIND_INFO[c.kind]?.winner !== false;
 export const VOTABLE_KINDS: CategoryKind[] = KIND_ORDER.filter((k) => KIND_INFO[k].votable);
+
+/**
+ * ¿Terminaron las votaciones? Interruptor general cerrado, o todas las ternas
+ * votables (activas) cerradas. Es la misma regla que usa el servidor para
+ * publicar los ganadores automáticamente.
+ */
+export function isVotingFinished(settings: { voting_open: boolean }, categories: Category[]) {
+  const votable = categories.filter((c) => c.is_active && isVotableCategory(c));
+  return !settings.voting_open || (votable.length > 0 && votable.every((c) => !c.voting_open));
+}

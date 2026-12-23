@@ -94,7 +94,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    // Con la pestaña abierta, se actualiza cada minuto: así, cuando se cierran las
+    // votaciones, los ganadores aparecen (y arranca la ceremonia) sin recargar.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        last = Date.now();
+        void load();
+      }
+    }, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.clearInterval(timer);
+    };
   }, [load]);
 
   const value = useMemo<DataState>(() => {

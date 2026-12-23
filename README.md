@@ -41,6 +41,8 @@ En **SQL Editor → New query**, pegá y ejecutá (**Run**) estos archivos, **en
 
 Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 
+> **Ganadores automáticos:** si tu base ya existía, ejecutá también [`supabase/06_ganadores_automaticos.sql`](supabase/06_ganadores_automaticos.sql) (después de la 05). Hace que las ternas votadas se decidan solas por votos, agrega el desempate del admin y publica los ganadores automáticamente al terminar las votaciones. Se puede ejecutar más de una vez.
+
 > **¿Ya tenías la base creada con la versión anterior (12 categorías)?** Ejecutá [`supabase/05_nuevas_ternas.sql`](supabase/05_nuevas_ternas.sql). Renombra las 12 categorías anteriores a las nuevas **conservando nominados, votos y ganadores**, crea las que faltan, carga los nominados de Streamer del año y actualiza `cast_vote`. Se puede ejecutar más de una vez.
 
 ### Estructura de premios
@@ -102,7 +104,7 @@ Todo se gestiona desde **`/admin`**:
 | **Nominados** | Agregar o editar participantes: categoría, nombre, avatar (subir o URL), descripción, estadística y video. Reordenar, duplicar en otra categoría, eliminar. |
 | **Videos** | Vista de todos los clips. **Cargar video** acepta MP4 (subida de hasta 50 MB o URL), YouTube o Twitch Clip. El tipo se detecta al pegar el link y se muestra una vista previa. La miniatura es opcional: en YouTube se toma sola. |
 | **Gestión de votaciones** | Ternas de contenido y menciones especiales. Total del evento, votos y % por nominado, ranking y gráficos por categoría, abrir o cerrar cada categoría, **cerrar todas**, reiniciar votos (por categoría o todos, escribiendo REINICIAR para confirmar), exportar a CSV. |
-| **Ganadores** | Elegís a mano el ganador de cada categoría (en las votadas se muestra quién fue el más votado como referencia; los datos de la comunidad los elegís directamente con el dato; los moderadores no tienen ganador). **Ensayar** reproduce la animación sin publicar nada. **Revelar** publica el ganador en el sitio. También podés revelar u ocultar todos a la vez. |
+| **Ganadores** | **Ternas votadas (clips y menciones):** el ganador lo calcula el servidor solo, con los votos, al cerrarse la votación de cada terna; si hay empate (o nadie votó) elegís vos, solo entre los empatados. **Datos de la comunidad:** elegís el ganador con el dato. Los moderadores no tienen ganador. **Publicación automática:** cuando terminan las votaciones (interruptor general cerrado o todas las ternas cerradas) todos los ganadores se hacen públicos y la home los revela con una ceremonia, premio por premio; si reabrís las votaciones, se vuelven a ocultar. **Ensayar** reproduce la animación sin publicar nada. |
 | **Configuración** | Fecha y hora del evento (contador), nombre, año, subtítulo, textos de portada, "Sobre el evento" y footer, datos y foto del organizador, redes sociales, interruptor general de votación y **Eliminar datos de demostración**. |
 
 **Agregar un clip nuevo:** Videos → **Nuevo clip** (o **Cargar video** en uno existente) → pegá el link de YouTube o Twitch, o subí el MP4 → Guardar.
@@ -134,6 +136,7 @@ supabase/
   02_seed.sql          17 categorías + nominados DEMO
   03_make_admin.sql    Da permisos de administrador a tu usuario
   05_nuevas_ternas.sql Migración desde la versión de 12 categorías a la de 17
+  06_ganadores_automaticos.sql Ganadores por votos, desempate y publicación automática
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
   context/             Datos públicos y votos del visitante

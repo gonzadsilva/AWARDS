@@ -10,7 +10,7 @@ import type { VoteUiState } from '../components/NomineeCard';
  * (El servidor aplica la misma regla en cast_vote, no depende solo de esto.)
  */
 export { isVotableCategory, hasWinner } from './categoryKinds';
-import { isVotableCategory } from './categoryKinds';
+import { isVotableCategory, isVotingFinished } from './categoryKinds';
 
 /** Estado de votación de una categoría PARA ESTE VISITANTE (nunca resultados). */
 export function useCategoryVoting(category: Category | undefined) {
@@ -40,6 +40,5 @@ export function useCategoryVoting(category: Category | undefined) {
 export function useVotingFinished() {
   const { settings, categories, loading } = useData();
   if (loading) return false;
-  const votable = categories.filter(isVotableCategory);
-  return !settings.voting_open || (votable.length > 0 && votable.every((c) => !c.voting_open));
+  return isVotingFinished(settings, categories);
 }
