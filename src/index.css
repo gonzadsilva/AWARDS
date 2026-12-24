@@ -126,9 +126,14 @@
       0 0.044em 0 #8c908e, 0 0.055em 0 #747876, 0 0.066em 0 #5d615f, 0 0.077em 0 #474a49,
       0 0.1em 0.12em rgba(0, 0, 0, 0.65);
   }
-  /* Destellos sobre una palabra verde (dos estrellitas que titilan en las puntas). */
+  /* Destellos sobre una palabra verde (dos estrellitas que titilan en las puntas).
+     Va en un envoltorio AFUERA del texto con relieve: si las estrellitas quedaran
+     dentro del elemento con el filtro 3D, cada cuadro de su animación obligaría a
+     recalcular el filtro de todo el título (era lo que trababa el inicio del home).
+     Así se animan en su propia capa y el título se pinta una sola vez. */
   .glint {
     position: relative;
+    display: inline-block;
   }
   .glint::before,
   .glint::after {
@@ -142,6 +147,8 @@
       linear-gradient(0deg, transparent 46%, rgba(255, 255, 255, 0.95) 50%, transparent 54%);
     -webkit-mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, 0.6) 35%, transparent 70%);
     mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, 0.6) 35%, transparent 70%);
+    opacity: 0;
+    will-change: transform, opacity;
     animation: glint 2.8s ease-in-out infinite;
   }
   .glint::before {

@@ -90,12 +90,12 @@ export default function Hero() {
           </motion.span>
           {accent && (
             <motion.span
-              className="text-neon-gradient text-glow glint inline-block text-[clamp(2.9rem,12.5vw,8.5rem)]"
+              className="glint text-[clamp(2.9rem,12.5vw,8.5rem)]"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease, delay: 0.1 }}
             >
-              {accent}
+              <span className="text-neon-gradient text-glow inline-block">{accent}</span>
             </motion.span>
           )}
         </h1>

@@ -84,12 +84,12 @@ function CoverSlide({ settings, totalTernas, onStart }: { settings: EventSetting
         </motion.span>
         {accent && (
           <motion.span
-            className="text-neon-gradient glint inline-block text-[clamp(3rem,11vw,9rem)]"
+            className="glint text-[clamp(3rem,11vw,9rem)]"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.42, duration: 0.7, ease }}
           >
-            {accent}
+            <span className="text-neon-gradient inline-block">{accent}</span>
           </motion.span>
         )}
       </h1>

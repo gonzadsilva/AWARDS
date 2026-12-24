@@ -57,7 +57,7 @@ export default function IntroSplash({ name }: { name: string }) {
                 animate={{ y: 0 }}
                 transition={{ delay: 0.35, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               >
-                <span className="text-silver">{first}</span> {last && <span className="text-neon-gradient glint">{last}</span>}
+                <span className="text-silver">{first}</span> {last && <span className="glint"><span className="text-neon-gradient inline-block">{last}</span></span>}
               </motion.h1>
             </div>
             <motion.div
