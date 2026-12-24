@@ -263,8 +263,6 @@ export default function Presentation() {
           className={`absolute inset-0 transition-opacity duration-700 ${gold ? 'opacity-100' : 'opacity-0'} bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,255,255,.12),transparent_65%)]`}
         />
         <div className="absolute inset-0 bg-grid opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_45%,black,transparent)]" />
-        <div className="absolute -top-10 left-[10%] h-[115%] w-40 -rotate-[18deg] bg-[linear-gradient(to_bottom,rgba(81,154,94,.18),transparent_75%)] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
-        <div className="absolute -top-10 right-[10%] h-[115%] w-40 rotate-[18deg] bg-[linear-gradient(to_bottom,rgba(81,154,94,.18),transparent_75%)] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
         <Particles density={0.5} />
         <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-abyss to-transparent" />
       </div>

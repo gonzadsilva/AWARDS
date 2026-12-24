@@ -385,10 +385,17 @@ function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; ca
 }
 
 /** "Y el ganador es…": letras que se enfocan una por una, con un destello metálico que las recorre. */
-function SuspenseText({ intense }: { intense: boolean }) {
-  const text = 'Y el ganador es';
+function SuspenseText({
+  intense,
+  text = 'Y el ganador es',
+  size = 'text-[clamp(1.8rem,5vw,4.2rem)]',
+}: {
+  intense: boolean;
+  text?: string;
+  size?: string;
+}) {
   const letters = Array.from(text);
-  const cls = 'font-display text-[clamp(1.8rem,5vw,4.2rem)] font-black uppercase leading-none tracking-tight';
+  const cls = `font-display ${size} font-black uppercase leading-none tracking-tight`;
   return (
     <motion.div
       key="drum"
@@ -678,16 +685,24 @@ function PodiumColumn({
   category,
   revealed,
   order,
+  pending = false,
+  dimmed = false,
 }: {
   place: 1 | 2 | 3;
   nominee: Nominee | null;
   category: Category;
   revealed: boolean;
   order: number;
+  /** Es el puesto que está por revelarse: el "?" late. */
+  pending?: boolean;
+  /** Otro puesto mientras dura el suspenso: queda en segundo plano. */
+  dimmed?: boolean;
 }) {
   const height = place === 1 ? 'h-32 sm:h-48' : place === 2 ? 'h-24 sm:h-36' : 'h-16 sm:h-28';
   return (
-    <div className="relative flex w-[31%] max-w-[15rem] flex-col items-center sm:w-56">
+    <div
+      className={`relative flex w-[31%] max-w-[15rem] flex-col items-center transition-opacity duration-500 sm:w-56 ${dimmed ? 'opacity-40' : 'opacity-100'}`}
+    >
       {/* lo que va arriba del pedestal */}
       <div className="relative flex h-44 w-full flex-col items-center justify-end pb-3 sm:h-56">
         <AnimatePresence mode="wait">
@@ -698,16 +713,8 @@ function PodiumColumn({
               initial={{ opacity: 0, y: 50, scale: 0.6 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.8 }}
-              transition={{ delay: 0.9, type: 'spring', stiffness: 170, damping: 14 }}
+              transition={{ delay: 0.1, type: 'spring', stiffness: 170, damping: 14 }}
             >
-              {/* cono de luz sobre el puesto revelado */}
-              <motion.span
-                aria-hidden
-                className="pointer-events-none absolute -top-[60vh] left-1/2 h-[80vh] w-56 -translate-x-1/2 bg-[linear-gradient(to_bottom,transparent,rgba(255,255,255,.12)_60%,rgba(81,154,94,.18))] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8, duration: 0.6 }}
-              />
               <div className="relative">
                 <Burst count={30} radius={150} />
                 <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-16 !w-16 !text-lg !ring-2 !ring-white/80 sm:!h-24 sm:!w-24 sm:!text-2xl" />
@@ -723,11 +730,17 @@ function PodiumColumn({
           ) : (
             <motion.span
               key="hidden"
-              className="grid h-16 w-16 place-items-center rounded-full border border-dashed border-white/20 bg-white/[0.03] font-display text-2xl font-black text-snow/30 sm:h-24 sm:w-24 sm:text-4xl"
+              className={`grid h-16 w-16 place-items-center rounded-full border border-dashed font-display text-2xl font-black transition-colors duration-500 sm:h-24 sm:w-24 sm:text-4xl ${
+                pending ? 'border-neon/80 bg-neon/10 text-neon shadow-neon-lg' : 'border-white/20 bg-white/[0.03] text-snow/30'
+              }`}
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ delay: 0.4 + order * 0.12 }}
+              animate={pending ? { opacity: 1, scale: [1, 1.14, 1] } : { opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.6, filter: 'blur(6px)', transition: { duration: 0.3 } }}
+              transition={
+                pending
+                  ? { opacity: { delay: 0.4 + order * 0.12 }, scale: { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } }
+                  : { delay: 0.4 + order * 0.12 }
+              }
             >
               ?
             </motion.span>
@@ -769,6 +782,28 @@ function PodiumStage({
   third: Nominee | null;
 }) {
   const current = step === 3 ? third : second;
+  // Suspenso antes de cada puesto: "Y el 3er puesto es...", el "?" de ese puesto late
+  // y recién después aparece el nominado. La primera vez dura un poco más (los
+  // pedestales todavía están subiendo).
+  const [suspending, setSuspending] = useState(true);
+  const [intense, setIntense] = useState(false);
+  const [firstRun, setFirstRun] = useState(true);
+  useEffect(() => {
+    const total = firstRun ? 3400 : 2800;
+    setSuspending(true);
+    setIntense(false);
+    setFirstRun(false);
+    const t1 = window.setTimeout(() => setIntense(true), total - 1300);
+    const t2 = window.setTimeout(() => setSuspending(false), total);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+    // Solo al entrar a cada puesto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+  const show3 = !!third && !(step === 3 && suspending);
+  const show2 = step === 2 && !!second && !suspending;
   return (
     <div className="relative flex w-full flex-col items-center text-center">
       <span className="flex items-center gap-2 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-neon sm:text-sm">
@@ -778,24 +813,28 @@ function PodiumStage({
       <h2 className="mt-2 max-w-5xl text-balance font-display text-[clamp(1.8rem,4.2vw,3.6rem)] font-black uppercase leading-[0.95] tracking-tight">
         <span className="text-neon-gradient">{category.name}</span>
       </h2>
-      <div className="mt-3 h-7 sm:h-8">
+      <div className="mt-3 flex h-10 items-center justify-center sm:h-16">
         <AnimatePresence mode="wait">
-          <motion.p
-            key={step}
-            className="font-display text-sm font-bold uppercase tracking-[0.25em] text-snow/70 sm:text-lg"
-            initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.5, ease }}
-          >
-            {current ? PLACE_TEXT[step] : ''}
-          </motion.p>
+          {suspending && current ? (
+            <SuspenseText key={`drum-${step}`} intense={intense} text={`Y el ${PLACE_TEXT[step]} es`} size="text-[clamp(1.3rem,3.6vw,3rem)]" />
+          ) : (
+            <motion.p
+              key={`place-${step}`}
+              className="font-display text-sm font-bold uppercase tracking-[0.25em] text-snow/70 sm:text-lg"
+              initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.5, ease }}
+            >
+              {current ? PLACE_TEXT[step] : ''}
+            </motion.p>
+          )}
         </AnimatePresence>
       </div>
       <div className="mt-4 flex w-full max-w-3xl items-end justify-center gap-2 sm:mt-6 sm:gap-4">
-        <PodiumColumn place={2} nominee={second} category={category} revealed={step === 2 && !!second} order={0} />
-        <PodiumColumn place={1} nominee={null} category={category} revealed={false} order={1} />
-        <PodiumColumn place={3} nominee={third} category={category} revealed={!!third} order={2} />
+        <PodiumColumn place={2} nominee={second} category={category} revealed={show2} order={0} pending={suspending && step === 2} dimmed={suspending && step !== 2} />
+        <PodiumColumn place={1} nominee={null} category={category} revealed={false} order={1} dimmed={suspending} />
+        <PodiumColumn place={3} nominee={third} category={category} revealed={show3} order={2} pending={suspending && step === 3} dimmed={suspending && step !== 3} />
       </div>
     </div>
   );

@@ -18,19 +18,20 @@ function Unit({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex flex-col items-center">
       <div className="relative grid h-16 w-14 place-items-center overflow-hidden rounded-xl border border-neon/25 bg-gradient-to-b from-graphite to-abyss shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_0_24px_rgba(81,154,94,.08)] sm:h-20 sm:w-[4.5rem]">
-        <span className="absolute inset-x-0 top-1/2 h-px bg-black/50" />
-        <AnimatePresence mode="popLayout" initial={false}>
+        {/* Primero se va el número anterior (baja un poco y se desvanece) y recién
+            después entra el nuevo desde arriba: nunca hay dos números a la vez. */}
+        <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={v}
-            initial={{ y: '-60%', opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '60%', opacity: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="font-display text-2xl font-extrabold tabular-nums text-snow sm:text-3xl"
+            initial={{ y: '-28%', opacity: 0, filter: 'blur(4px)' }}
+            animate={{ y: '0%', opacity: 1, filter: 'blur(0px)', transition: { duration: 0.28, ease: 'easeOut' } }}
+            exit={{ y: '28%', opacity: 0, filter: 'blur(4px)', transition: { duration: 0.16, ease: 'easeIn' } }}
+            className="absolute inset-0 grid place-items-center font-display text-2xl font-extrabold tabular-nums text-snow sm:text-3xl"
           >
             {v}
           </motion.span>
         </AnimatePresence>
+        <span className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-px bg-black/50" />
       </div>
       <span className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-snow/40">{label}</span>
     </div>
