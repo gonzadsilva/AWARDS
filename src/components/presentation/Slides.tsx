@@ -252,7 +252,6 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
   if (withVideo) {
     return (
       <div className="relative grid w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.55fr_1fr] lg:gap-12">
-        <GhostNumber value={pad2(index + 1)} />
         <div className="relative lg:order-2">
           <NomineeHeader category={category} number={number} index={index} count={count} center={false} />
           <div className="mt-5 text-center lg:text-left">
@@ -292,7 +291,6 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
 
   return (
     <div className="relative flex w-full flex-col items-center text-center">
-      <GhostNumber value={pad2(index + 1)} />
       <div className="relative flex flex-col items-center">
         <NomineeHeader category={category} number={number} index={index} count={count} center />
         <motion.div
@@ -531,12 +529,11 @@ function Confetti() {
 }
 
 /**
- * Gran revelación, en capas: destello y ondas de choque, rayos de luz girando detrás del
- * trofeo, el trofeo que sube con rebote, la foto con un anillo que late, el nombre en cromo
- * 3D que se arma letra por letra desde el centro (con un destello que lo recorre),
- * la placa de "Ganador" y confeti desde las esquinas.
+ * Gran revelación: arriba el nombre de la terna en grande; destello, ondas de choque y un
+ * leve golpe de cámara; la foto del ganador; su nombre en cromo 3D que se arma letra por
+ * letra desde el centro (con un destello que lo recorre); la placa de "Ganador" y confeti.
  */
-function WinnerHero({ category, nominee, settings }: { category: Category; nominee: Nominee; settings: EventSettings }) {
+function WinnerHero({ category, number, nominee, settings }: { category: Category; number: number; nominee: Nominee; settings: EventSettings }) {
   const thumb = category.kind === 'clip' ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
   const letters = Array.from(nominee.name);
   const mid = (letters.length - 1) / 2;
@@ -547,91 +544,57 @@ function WinnerHero({ category, nominee, settings }: { category: Category; nomin
   return (
     <motion.div
       key="hero"
-      className="relative mt-4 flex flex-col items-center"
+      className="relative flex w-full flex-col items-center"
       initial={{ opacity: 0 }}
       // pequeño "golpe de cámara" en el impacto
       animate={{ opacity: 1, x: [0, -7, 6, -4, 2, 0], y: [0, 3, -3, 2, 0, 0] }}
       transition={{ opacity: { duration: 0.2 }, x: { delay: 0.12, duration: 0.45 }, y: { delay: 0.12, duration: 0.45 } }}
     >
-      {/* destello + ondas de choque */}
+      {/* nombre de la terna, bien visible */}
       <motion.div
-        className="pointer-events-none fixed inset-0 z-20 bg-[radial-gradient(circle_at_50%_40%,#ffffff_0%,rgba(255,255,255,.85)_25%,rgba(81,154,94,.35)_55%,transparent_75%)]"
-        initial={{ opacity: 1, scale: 0.6 }}
-        animate={{ opacity: 0, scale: 1.6 }}
-        transition={{ duration: 0.9, ease: 'easeOut' }}
-      />
-      {[0, 0.15, 0.32].map((d, i) => (
-        <motion.span
-          key={i}
-          aria-hidden
-          className={`pointer-events-none absolute left-1/2 top-[22%] h-64 w-64 rounded-full border-2 ${i === 1 ? 'border-neon/70' : 'border-white/60'}`}
-          style={{ x: '-50%', y: '-50%' }}
-          initial={{ scale: 0.2, opacity: 0.9 }}
-          animate={{ scale: 5, opacity: 0 }}
-          transition={{ delay: d, duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
-        />
-      ))}
+        className="flex flex-col items-center"
+        initial={{ opacity: 0, y: -24, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ delay: 0.15, duration: 0.7, ease }}
+      >
+        <span className="flex items-center gap-2 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-neon sm:text-sm">
+          <CategoryIcon name={category.icon} className="h-4 w-4 sm:h-5 sm:w-5" />
+          Terna {pad2(number)}
+        </span>
+        <h3 className="mt-2 max-w-5xl text-balance font-display text-[clamp(1.9rem,4.6vw,4rem)] font-black uppercase leading-[0.95] tracking-tight">
+          <span className="text-neon-gradient">{category.name}</span>
+        </h3>
+      </motion.div>
 
-      {/* rayos de luz girando detrás del trofeo */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-[22%] h-[44rem] w-[44rem]"
-        style={{
-          x: '-50%',
-          y: '-50%',
-          background:
-            'repeating-conic-gradient(from 0deg, rgba(255,255,255,.14) 0deg 5deg, transparent 5deg 15deg, rgba(81,154,94,.16) 15deg 20deg, transparent 20deg 30deg)',
-          maskImage: 'radial-gradient(circle, black 8%, transparent 62%)',
-          WebkitMaskImage: 'radial-gradient(circle, black 8%, transparent 62%)',
-        }}
-        initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
-        animate={{ opacity: 1, scale: 1, rotate: 360 }}
-        transition={{ opacity: { duration: 0.6, delay: 0.2 }, scale: { duration: 0.9, delay: 0.2, ease }, rotate: { duration: 40, repeat: Infinity, ease: 'linear' } }}
-      />
-
-      {/* trofeo */}
-      <div className="relative">
+      {/* foto / logo del ganador (sin efectos), con las ondas del impacto detrás */}
+      <div className="relative mt-8 sm:mt-10">
+        {[0, 0.15, 0.32].map((d, i) => (
+          <motion.span
+            key={i}
+            aria-hidden
+            className={`pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 rounded-full border-2 ${i === 1 ? 'border-neon/70' : 'border-white/60'}`}
+            style={{ x: '-50%', y: '-50%' }}
+            initial={{ scale: 0.3, opacity: 0.9 }}
+            animate={{ scale: 7, opacity: 0 }}
+            transition={{ delay: d, duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
+          />
+        ))}
         <motion.div
-          className="absolute left-1/2 top-1/2 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.35),rgba(81,154,94,.25)_45%,transparent_70%)]"
-          style={{ x: '-50%', y: '-50%' }}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: [0, 1.3, 1], opacity: [0, 1, 0.8] }}
-          transition={{ delay: 0.15, duration: 1 }}
-        />
-        <motion.div
-          initial={{ y: 140, scale: 0.3, opacity: 0, rotateY: -90, filter: 'blur(10px)' }}
-          animate={{ y: 0, scale: 1, opacity: 1, rotateY: 0, filter: 'blur(0px)' }}
-          transition={{ delay: 0.1, type: 'spring', stiffness: 120, damping: 11 }}
-          style={{ transformPerspective: 800 }}
+          className="relative"
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.3, duration: 0.6, ease }}
         >
-          <motion.div animate={{ y: [0, -8, 0] }} transition={{ delay: 1.4, duration: 3, repeat: Infinity, ease: 'easeInOut' }}>
-            <Trophy variant="gold" className="h-32 w-24 sm:h-44 sm:w-36" />
-          </motion.div>
+          {thumb ? (
+            <img src={thumb} alt="" className="h-28 w-auto rounded-2xl object-cover ring-2 ring-white/80 sm:h-36" />
+          ) : (
+            <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-28 !w-28 !text-3xl !ring-2 !ring-white/80 sm:!h-36 sm:!w-36 sm:!text-4xl" />
+          )}
         </motion.div>
       </div>
 
-      {/* foto / miniatura */}
-      <motion.div
-        className="relative -mt-3"
-        initial={{ scale: 0, opacity: 0, rotate: -20 }}
-        animate={{ scale: 1, opacity: 1, rotate: 0 }}
-        transition={{ delay: 0.45, type: 'spring', stiffness: 220, damping: 13 }}
-      >
-        <motion.span
-          aria-hidden
-          className={`absolute inset-0 border-2 border-gold/70 ${thumb ? 'rounded-2xl' : 'rounded-full'}`}
-          animate={{ scale: [1, 1.35], opacity: [0.8, 0] }}
-          transition={{ delay: 0.9, duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
-        />
-        {thumb ? (
-          <img src={thumb} alt="" className="h-24 w-auto rounded-2xl object-cover ring-2 ring-gold ring-offset-4 ring-offset-abyss sm:h-32" />
-        ) : (
-          <Avatar name={nominee.name} src={nominee.avatar_url} gold className="!h-24 !w-24 !text-2xl sm:!h-32 sm:!w-32 sm:!text-3xl" />
-        )}
-      </motion.div>
-
       {/* nombre: cromo 3D, se arma desde el centro */}
-      <div className="relative mt-7" style={{ perspective: 900 }}>
+      <div className="relative mt-8" style={{ perspective: 900 }}>
         <h2 className={`platinum-3d ${nameCls}`} aria-label={nominee.name}>
           {letters.map((ch, i) => (
             <motion.span
@@ -687,7 +650,6 @@ function WinnerHero({ category, nominee, settings }: { category: Category; nomin
         />
       </motion.div>
 
-      <Confetti />
     </motion.div>
   );
 }
@@ -779,6 +741,18 @@ function FinalStage({
           {phase === 'reveal' && <Particles density={1} gold />}
         </div>
       )}
+      {phase === 'reveal' && (
+        <>
+          <motion.div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 z-20 bg-[radial-gradient(circle_at_50%_45%,#ffffff_0%,rgba(255,255,255,.85)_25%,rgba(81,154,94,.35)_55%,transparent_75%)]"
+            initial={{ opacity: 1, scale: 0.6 }}
+            animate={{ opacity: 0, scale: 1.6 }}
+            transition={{ duration: 0.9, ease: 'easeOut' }}
+          />
+          <Confetti />
+        </>
+      )}
       <AnimatePresence>
         {phase === 'blackout' && (
           <motion.div
@@ -793,10 +767,12 @@ function FinalStage({
       </AnimatePresence>
 
       <div className="relative flex w-full flex-col items-center">
-        <span className={`chip bg-abyss/80 !px-3 !py-1.5 text-snow/80 ${winner ? 'border-gold/30' : 'border-neon/30'}`}>
-          <CategoryIcon name={category.icon} className={`h-3.5 w-3.5 ${winner ? 'text-gold' : 'text-neon'}`} />
-          Terna {pad2(number)} · {category.name}
-        </span>
+        {phase !== 'reveal' && (
+          <span className="chip border-neon/30 bg-abyss/80 !px-3.5 !py-2 !text-[11px] text-snow/85 sm:!text-xs">
+            <CategoryIcon name={category.icon} className="h-4 w-4 text-neon" />
+            Terna {pad2(number)} · {category.name}
+          </span>
+        )}
 
         <AnimatePresence mode="wait">
           {phase !== 'reveal' ? (
@@ -842,7 +818,7 @@ function FinalStage({
               )}
             </motion.div>
           ) : (
-            winner && <WinnerHero category={category} nominee={winner} settings={settings} />
+            winner && <WinnerHero category={category} number={number} nominee={winner} settings={settings} />
           )}
         </AnimatePresence>
       </div>
