@@ -3,8 +3,9 @@ import type { Category, Nominee, Winner } from './types';
 
 /**
  * Diapositivas del modo presentación, en orden:
- * portada → por cada terna: la terna, sus nominados de a uno, todos los nominados juntos y
- * (si ya se publicó) la revelación del ganador sobre esa misma pantalla
+ * portada → por cada terna: la terna, sus nominados de a uno, todos los nominados juntos,
+ * el podio si lo hay (3° y 2° puesto) y, si ya se publicó, la revelación del ganador.
+ * Los datos de la comunidad con un solo nominado no se muestran antes: van directo a la revelación.
  * → agradecimiento a los moderadores → cierre.
  *
  * Cada diapositiva tiene una clave estable (va en la URL, ?s=...) para que al recargar
@@ -12,15 +13,28 @@ import type { Category, Nominee, Winner } from './types';
  */
 export type Slide =
   | { type: 'cover'; key: string }
-  | { type: 'terna'; key: string; category: Category; number: number; count: number }
+  | { type: 'terna'; key: string; category: Category; number: number; count: number; mystery: boolean }
   | { type: 'nominee'; key: string; category: Category; number: number; nominee: Nominee; index: number; count: number }
   | { type: 'lineup'; key: string; stage: string; category: Category; number: number; nominees: Nominee[]; hasWinner: boolean }
-  | { type: 'winner'; key: string; stage: string; category: Category; number: number; nominee: Nominee; nominees: Nominee[] }
+  | { type: 'podium'; key: string; stage: string; category: Category; number: number; step: 3 | 2; second: Nominee | null; third: Nominee | null }
+  | {
+      type: 'winner';
+      key: string;
+      stage: string;
+      category: Category;
+      number: number;
+      nominee: Nominee;
+      nominees: Nominee[];
+      second: Nominee | null;
+      third: Nominee | null;
+      /** Terna de un solo nominado: no se muestra antes, se revela directo. */
+      mystery: boolean;
+    }
   | { type: 'mods'; key: string; category: Category; mods: Nominee[] }
   | { type: 'end'; key: string };
 
 /** Las diapositivas que abren un bloque (se usan para saltar de terna en terna y en el índice). */
-export const isSectionStart = (s: Slide) => s.type !== 'nominee' && s.type !== 'lineup' && s.type !== 'winner';
+export const isSectionStart = (s: Slide) => s.type === 'cover' || s.type === 'terna' || s.type === 'mods' || s.type === 'end';
 
 /**
  * Clave de animación: "todos los nominados" y "ganador" comparten escenario, así la
@@ -36,26 +50,41 @@ export function buildSlides(
 ): { slides: Slide[]; totalTernas: number } {
   const ternas = categories.filter((c) => c.kind !== 'mods');
   // El servidor solo envía los ganadores publicados; igual se vuelve a chequear.
-  const winnerOf = new Map(winners.filter((w) => w.revealed && w.nominee_id).map((w) => [w.category_id, w.nominee_id!]));
+  const winnerOf = new Map(winners.filter((w) => w.revealed && w.nominee_id).map((w) => [w.category_id, w]));
   const slides: Slide[] = [{ type: 'cover', key: 'inicio' }];
 
   ternas.forEach((category, i) => {
     const number = i + 1;
     const list = nomineesByCategory.get(category.id) ?? [];
-    slides.push({ type: 'terna', key: category.slug, category, number, count: list.length });
-    list.forEach((nominee, j) =>
-      slides.push({ type: 'nominee', key: `${category.slug}/${j + 1}`, category, number, nominee, index: j, count: list.length }),
-    );
-    const winnerId = hasWinner(category) ? winnerOf.get(category.id) : undefined;
-    const found = winnerId ? nomineeById.get(winnerId) : undefined;
-    const winner = found && found.category_id === category.id ? found : undefined;
+    // Dato de la comunidad con un solo nominado: es el ganador, así que no se muestra antes.
+    const mystery = category.kind === 'community' && list.length === 1;
+    slides.push({ type: 'terna', key: category.slug, category, number, count: list.length, mystery });
+
+    const w = hasWinner(category) ? winnerOf.get(category.id) : undefined;
+    const pick = (id: string | null | undefined) => {
+      const n = id ? nomineeById.get(id) : undefined;
+      return n && n.category_id === category.id ? n : null;
+    };
+    const winner = pick(w?.nominee_id);
+    const second = winner ? pick(w?.second_id) : null;
+    const third = winner ? pick(w?.third_id) : null;
     const stage = `${category.slug}/final`;
-    // Todos juntos: con 2 o más nominados (o siempre que haya un ganador para revelar).
-    if (list.length >= 2 || winner) {
-      slides.push({ type: 'lineup', key: `${category.slug}/todos`, stage, category, number, nominees: list, hasWinner: !!winner });
+
+    if (!mystery) {
+      list.forEach((nominee, j) =>
+        slides.push({ type: 'nominee', key: `${category.slug}/${j + 1}`, category, number, nominee, index: j, count: list.length }),
+      );
+      // Todos juntos: con 2 o más nominados (o siempre que haya un ganador para revelar).
+      if (list.length >= 2 || winner) {
+        slides.push({ type: 'lineup', key: `${category.slug}/todos`, stage, category, number, nominees: list, hasWinner: !!winner });
+      }
     }
+    // Podio: primero el 3° puesto, después el 2°, y al final el ganador.
+    const podiumStage = `${category.slug}/podio`;
+    if (third) slides.push({ type: 'podium', key: `${category.slug}/tercero`, stage: podiumStage, category, number, step: 3, second, third });
+    if (second) slides.push({ type: 'podium', key: `${category.slug}/segundo`, stage: podiumStage, category, number, step: 2, second, third });
     if (winner) {
-      slides.push({ type: 'winner', key: `${category.slug}/ganador`, stage, category, number, nominee: winner, nominees: list });
+      slides.push({ type: 'winner', key: `${category.slug}/ganador`, stage, category, number, nominee: winner, nominees: list, second, third, mystery });
     }
   });
 

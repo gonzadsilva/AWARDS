@@ -10,7 +10,7 @@ import { hasWinner } from '../lib/categoryKinds';
 import { CategoryIcon } from '../lib/icons';
 import type { Category, Nominee } from '../lib/types';
 
-type Item = { category: Category; nominee: Nominee; key: string };
+type Item = { category: Category; nominee: Nominee; second: Nominee | null; third: Nominee | null; key: string };
 
 // Revelaciones que este navegador ya vio (por premio y momento de publicación:
 // si un premio se vuelve a publicar con otro ganador, se muestra de nuevo).
@@ -35,7 +35,10 @@ export default function WinnersSection() {
       categories.flatMap((c) => {
         const w = winners.find((x) => x.category_id === c.id);
         const nominee = w?.nominee_id ? nomineeById.get(w.nominee_id) : undefined;
-        return nominee ? [{ category: c, nominee, key: `${c.id}:${nominee.id}:${w?.revealed_at ?? ''}` }] : [];
+        const podium = (id: string | null | undefined) => (id ? nomineeById.get(id) ?? null : null);
+        return nominee
+          ? [{ category: c, nominee, second: podium(w?.second_id), third: podium(w?.third_id), key: `${c.id}:${nominee.id}:${w?.revealed_at ?? ''}` }]
+          : [];
       }),
     [categories, winners, nomineeById],
   );
@@ -188,6 +191,21 @@ export default function WinnersSection() {
                     <div className="relative min-w-0">
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold/80">{c.name}</p>
                       <p className="mt-2 break-words font-display text-xl font-black uppercase leading-tight text-gold-gradient">{item.nominee.name}</p>
+                      {(item.second || item.third) && (
+                        <p className="mt-2 text-xs text-snow/55">
+                          {item.second && (
+                            <>
+                              <span className="font-bold text-neon">2°</span> {item.second.name}
+                            </>
+                          )}
+                          {item.second && item.third && ' · '}
+                          {item.third && (
+                            <>
+                              <span className="font-bold text-neon">3°</span> {item.third.name}
+                            </>
+                          )}
+                        </p>
+                      )}
                       <p className="mt-2 text-[11px] font-semibold uppercase tracking-wider text-snow/40 group-hover:text-gold">Ver revelación →</p>
                     </div>
                   </button>
@@ -203,6 +221,7 @@ export default function WinnersSection() {
         onClose={closeAll}
         category={current?.category ?? null}
         nominee={current?.nominee ?? null}
+        podium={current ? { second: current.second, third: current.third } : undefined}
         eventName={settings.event_name}
         year={settings.event_year}
         ceremony={queue.length ? { index: pos, total: queue.length, onNext: next } : undefined}

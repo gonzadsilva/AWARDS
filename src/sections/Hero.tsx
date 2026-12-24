@@ -81,7 +81,7 @@ export default function Hero() {
 
         <h1 className="mt-8 font-display font-black uppercase leading-[0.88] tracking-[-0.03em]">
           <motion.span
-            className="block text-[clamp(2.9rem,12.5vw,8.5rem)] text-snow"
+            className="text-silver block text-[clamp(2.9rem,12.5vw,8.5rem)]"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease, delay: 0.05 }}
@@ -90,7 +90,7 @@ export default function Hero() {
           </motion.span>
           {accent && (
             <motion.span
-              className="text-neon-gradient text-glow block text-[clamp(2.9rem,12.5vw,8.5rem)]"
+              className="text-neon-gradient text-glow glint inline-block text-[clamp(2.9rem,12.5vw,8.5rem)]"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease, delay: 0.1 }}

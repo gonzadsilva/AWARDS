@@ -30,6 +30,8 @@ function slideLabel(s: Slide, total: number) {
       return `${s.category.name} · Nominado ${s.index + 1} de ${s.count}`;
     case 'lineup':
       return `${s.category.name} · Todos los nominados`;
+    case 'podium':
+      return `${s.category.name} · ${s.step === 3 ? '3er' : '2do'} puesto`;
     case 'winner':
       return `${s.category.name} · Ganador`;
     case 'mods':
@@ -44,6 +46,7 @@ function nextLabel(cur: Slide, next: Slide | undefined) {
   if (cur.type === 'cover') return 'Empezar';
   if (next.type === 'nominee' && cur.type === 'terna') return 'Ver nominados';
   if (next.type === 'lineup') return 'Ver todos';
+  if (next.type === 'podium') return next.step === 3 ? 'Revelar 3er puesto' : 'Revelar 2do puesto';
   if (next.type === 'winner') return 'Revelar ganador';
   if (next.type === 'terna') return 'Siguiente terna';
   if (next.type === 'end') return 'Finalizar';

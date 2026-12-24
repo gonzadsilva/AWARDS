@@ -6,6 +6,7 @@ import { DemoBadge } from '../ui/Bits';
 import BrandLogo, { LOGO_URL } from '../BrandLogo';
 import Trophy from '../fx/Trophy';
 import Particles from '../fx/Particles';
+import Burst from '../fx/Burst';
 import VideoPlayer from '../VideoPlayer';
 import { CategoryIcon } from '../../lib/icons';
 import { KIND_INFO } from '../../lib/categoryKinds';
@@ -16,34 +17,13 @@ import type { Category, EventSettings, Nominee } from '../../lib/types';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/** Número gigante calado de fondo (da escala y orden a cada terna). */
-function GhostNumber({ value, gold = false }: { value: string; gold?: boolean }) {
-  return (
-    // El centrado va en un contenedor aparte: framer-motion maneja el transform del número (escala).
-    <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible">
-      <motion.span
-        className="select-none font-display font-black leading-none text-transparent"
-        style={{
-          fontSize: 'clamp(12rem, 42vw, 38rem)',
-          WebkitTextStroke: `2px ${gold ? 'rgba(255,255,255,.08)' : 'rgba(81,154,94,.14)'}`,
-        }}
-        initial={{ opacity: 0, scale: 1.15 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.1, ease }}
-      >
-        {value}
-      </motion.span>
-    </div>
-  );
-}
-
 /** Título que entra palabra por palabra, desde abajo. */
 function RevealTitle({ text, className, delay = 0 }: { text: string; className: string; delay?: number }) {
   const words = text.trim().split(/\s+/);
   return (
     <h2 className={className} aria-label={text}>
       {words.map((w, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom" aria-hidden>
+        <span key={i} className="-mx-[0.12em] -mb-[0.12em] inline-block overflow-hidden px-[0.12em] pb-[0.2em] align-bottom" aria-hidden>
           <motion.span
             className="inline-block"
             initial={{ y: '105%' }}
@@ -95,7 +75,7 @@ function CoverSlide({ settings, totalTernas, onStart }: { settings: EventSetting
       </div>
       <h1 className="mt-4 font-display font-black uppercase leading-[0.88] tracking-[-0.03em]">
         <motion.span
-          className="block text-[clamp(3rem,11vw,9rem)]"
+          className="text-silver block text-[clamp(3rem,11vw,9rem)]"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.7, ease }}
@@ -104,7 +84,7 @@ function CoverSlide({ settings, totalTernas, onStart }: { settings: EventSetting
         </motion.span>
         {accent && (
           <motion.span
-            className="text-neon-gradient block text-[clamp(3rem,11vw,9rem)]"
+            className="text-neon-gradient glint inline-block text-[clamp(3rem,11vw,9rem)]"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.42, duration: 0.7, ease }}
@@ -138,11 +118,10 @@ function CoverSlide({ settings, totalTernas, onStart }: { settings: EventSetting
 
 /* ───────────────────────────── Terna ───────────────────────────── */
 
-function TernaSlide({ category, number, total, count }: { category: Category; number: number; total: number; count: number }) {
+function TernaSlide({ category, number, total, count, mystery }: { category: Category; number: number; total: number; count: number; mystery: boolean }) {
   const info = KIND_INFO[category.kind];
   return (
     <div className="relative flex w-full flex-col items-center text-center">
-      <GhostNumber value={pad2(number)} />
       <div className="relative flex flex-col items-center">
         <motion.div
           className="relative grid h-20 w-20 place-items-center rounded-3xl border border-neon/50 bg-neon/10 text-neon shadow-neon-lg sm:h-24 sm:w-24"
@@ -168,7 +147,7 @@ function TernaSlide({ category, number, total, count }: { category: Category; nu
         <RevealTitle
           text={category.name}
           delay={0.25}
-          className="mt-4 max-w-6xl text-balance font-display text-[clamp(2.4rem,7.5vw,7rem)] font-black uppercase leading-[0.95] tracking-[-0.02em]"
+          className="text-silver mt-4 max-w-6xl text-balance font-display text-[clamp(2.4rem,7.5vw,7rem)] font-black uppercase leading-[0.95] tracking-[-0.02em]"
         />
 
         <motion.span
@@ -197,7 +176,7 @@ function TernaSlide({ category, number, total, count }: { category: Category; nu
           transition={{ delay: 0.95 }}
         >
           <span className="chip border-neon/40 bg-neon/10 !px-3.5 !py-1.5 !text-[11px] text-neon">
-            {count ? `${count} ${count === 1 ? 'nominado' : 'nominados'}` : 'Nominados por anunciar'}
+            {mystery ? 'Se revela en vivo' : count ? `${count} ${count === 1 ? 'nominado' : 'nominados'}` : 'Nominados por anunciar'}
           </span>
           <span className="chip border-white/15 bg-white/5 !px-3.5 !py-1.5 !text-[11px] text-snow/70">
             {info.votable ? 'Vota la comunidad' : 'Dato de la comunidad'}
@@ -533,7 +512,21 @@ function Confetti() {
  * leve golpe de cámara; la foto del ganador; su nombre en cromo 3D que se arma letra por
  * letra desde el centro (con un destello que lo recorre); la placa de "Ganador" y confeti.
  */
-function WinnerHero({ category, number, nominee, settings }: { category: Category; number: number; nominee: Nominee; settings: EventSettings }) {
+function WinnerHero({
+  category,
+  number,
+  nominee,
+  settings,
+  second = null,
+  third = null,
+}: {
+  category: Category;
+  number: number;
+  nominee: Nominee;
+  settings: EventSettings;
+  second?: Nominee | null;
+  third?: Nominee | null;
+}) {
   const thumb = category.kind === 'clip' ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
   const letters = Array.from(nominee.name);
   const mid = (letters.length - 1) / 2;
@@ -650,7 +643,161 @@ function WinnerHero({ category, number, nominee, settings }: { category: Categor
         />
       </motion.div>
 
+      {(second || third) && (
+        <motion.div
+          className="mt-4 flex flex-wrap justify-center gap-2"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: nameDone + 0.4, duration: 0.5, ease }}
+        >
+          {[
+            { p: 2, n: second },
+            { p: 3, n: third },
+          ]
+            .filter((x) => x.n)
+            .map((x) => (
+              <span key={x.p} className="chip border-white/15 bg-white/5 !px-3 !py-1.5 !text-[11px] text-snow/75">
+                <span className="text-neon">{x.p}°</span> {x.n!.name}
+              </span>
+            ))}
+        </motion.div>
+      )}
+
     </motion.div>
+  );
+}
+
+/* ───────────────────────────── Podio (3° y 2°) ───────────────────────────── */
+
+const PLACE_TEXT: Record<1 | 2 | 3, string> = { 1: '1er puesto', 2: '2do puesto', 3: '3er puesto' };
+
+/** Una columna del podio: el pedestal y, cuando se revela, el nominado arriba. */
+function PodiumColumn({
+  place,
+  nominee,
+  category,
+  revealed,
+  order,
+}: {
+  place: 1 | 2 | 3;
+  nominee: Nominee | null;
+  category: Category;
+  revealed: boolean;
+  order: number;
+}) {
+  const height = place === 1 ? 'h-32 sm:h-48' : place === 2 ? 'h-24 sm:h-36' : 'h-16 sm:h-28';
+  return (
+    <div className="relative flex w-[31%] max-w-[15rem] flex-col items-center sm:w-56">
+      {/* lo que va arriba del pedestal */}
+      <div className="relative flex h-44 w-full flex-col items-center justify-end pb-3 sm:h-56">
+        <AnimatePresence mode="wait">
+          {revealed && nominee ? (
+            <motion.div
+              key="who"
+              className="relative flex flex-col items-center"
+              initial={{ opacity: 0, y: 50, scale: 0.6 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.8 }}
+              transition={{ delay: 0.9, type: 'spring', stiffness: 170, damping: 14 }}
+            >
+              {/* cono de luz sobre el puesto revelado */}
+              <motion.span
+                aria-hidden
+                className="pointer-events-none absolute -top-[60vh] left-1/2 h-[80vh] w-56 -translate-x-1/2 bg-[linear-gradient(to_bottom,transparent,rgba(255,255,255,.12)_60%,rgba(81,154,94,.18))] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8, duration: 0.6 }}
+              />
+              <div className="relative">
+                <Burst count={30} radius={150} />
+                <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-16 !w-16 !text-lg !ring-2 !ring-white/80 sm:!h-24 sm:!w-24 sm:!text-2xl" />
+              </div>
+              <p className="mt-3 line-clamp-2 font-display text-sm font-black uppercase leading-tight tracking-tight sm:text-2xl">{nominee.name}</p>
+              {nominee.stat_value && (
+                <p className="mt-1 font-display text-xs font-extrabold text-neon sm:text-base">
+                  {nominee.stat_value}
+                  {category.stat_label && <span className="ml-1 text-[9px] font-semibold uppercase tracking-wider text-snow/45 sm:text-[10px]">{category.stat_label}</span>}
+                </p>
+              )}
+            </motion.div>
+          ) : (
+            <motion.span
+              key="hidden"
+              className="grid h-16 w-16 place-items-center rounded-full border border-dashed border-white/20 bg-white/[0.03] font-display text-2xl font-black text-snow/30 sm:h-24 sm:w-24 sm:text-4xl"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 0.6 }}
+              transition={{ delay: 0.4 + order * 0.12 }}
+            >
+              ?
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* pedestal */}
+      <motion.div
+        className={`relative w-full ${height} overflow-hidden rounded-t-2xl border border-b-0 ${revealed ? 'border-neon/50' : 'border-white/10'} bg-gradient-to-b from-[#1d211d] to-abyss transition-colors duration-500`}
+        style={{ transformOrigin: '50% 100%' }}
+        initial={{ scaleY: 0, opacity: 0 }}
+        animate={{ scaleY: 1, opacity: 1 }}
+        transition={{ delay: 0.15 + order * 0.12, duration: 0.7, ease }}
+      >
+        <span className={`absolute inset-x-0 top-0 h-1 ${revealed ? 'bg-gradient-to-r from-transparent via-neon to-transparent' : 'bg-white/10'}`} />
+        <span className="absolute inset-0 flex items-start justify-center pt-2 sm:pt-4">
+          <span className="text-neon-gradient font-display text-3xl font-black sm:text-6xl">{place}°</span>
+        </span>
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Podio de un dato de la comunidad: primero se revela el 3° puesto y después el 2°
+ * (la misma pantalla, avanzando). El 1° queda con "?" hasta la revelación del ganador.
+ */
+function PodiumStage({
+  category,
+  number,
+  step,
+  second,
+  third,
+}: {
+  category: Category;
+  number: number;
+  step: 3 | 2;
+  second: Nominee | null;
+  third: Nominee | null;
+}) {
+  const current = step === 3 ? third : second;
+  return (
+    <div className="relative flex w-full flex-col items-center text-center">
+      <span className="flex items-center gap-2 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-neon sm:text-sm">
+        <CategoryIcon name={category.icon} className="h-4 w-4 sm:h-5 sm:w-5" />
+        Terna {pad2(number)} · Podio
+      </span>
+      <h2 className="mt-2 max-w-5xl text-balance font-display text-[clamp(1.8rem,4.2vw,3.6rem)] font-black uppercase leading-[0.95] tracking-tight">
+        <span className="text-neon-gradient">{category.name}</span>
+      </h2>
+      <div className="mt-3 h-7 sm:h-8">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={step}
+            className="font-display text-sm font-bold uppercase tracking-[0.25em] text-snow/70 sm:text-lg"
+            initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.5, ease }}
+          >
+            {current ? PLACE_TEXT[step] : ''}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+      <div className="mt-4 flex w-full max-w-3xl items-end justify-center gap-2 sm:mt-6 sm:gap-4">
+        <PodiumColumn place={2} nominee={second} category={category} revealed={step === 2 && !!second} order={0} />
+        <PodiumColumn place={1} nominee={null} category={category} revealed={false} order={1} />
+        <PodiumColumn place={3} nominee={third} category={category} revealed={!!third} order={2} />
+      </div>
+    </div>
   );
 }
 
@@ -667,6 +814,9 @@ function FinalStage({
   winner,
   pending,
   settings,
+  second = null,
+  third = null,
+  mystery = false,
 }: {
   category: Category;
   number: number;
@@ -675,11 +825,18 @@ function FinalStage({
   /** Ganador todavía no publicado: se avisa en pantalla. */
   pending: boolean;
   settings: EventSettings;
+  /** Podio ya revelado (2° y 3°): quedan afuera de la ruleta. */
+  second?: Nominee | null;
+  third?: Nominee | null;
+  /** Un solo nominado: no se muestra a nadie antes, solo el suspenso y la revelación. */
+  mystery?: boolean;
 }) {
   const [phase, setPhase] = useState<StagePhase>('idle');
   const [lit, setLit] = useState(-1);
   const ids = nominees.map((n) => n.id).join(',');
   const winnerIdx = winner ? Math.max(0, nominees.findIndex((n) => n.id === winner.id)) : -1;
+  const excluded = new Set([second?.id, third?.id].filter(Boolean) as string[]);
+  const excludedKey = [...excluded].join(',');
 
   useEffect(() => {
     if (!winner) {
@@ -687,18 +844,25 @@ function FinalStage({
       setLit(-1);
       return;
     }
-    const n = Math.max(1, nominees.length);
+    // La luz recorre solo a quienes siguen en carrera (sin el 2° y 3° ya revelados).
+    const candidates = nominees.map((x, i) => (x.id === winner.id || !excluded.has(x.id) ? i : -1)).filter((i) => i >= 0);
+    const m = candidates.length;
+    const wPos = Math.max(0, candidates.indexOf(winnerIdx));
     const timers: number[] = [];
     let at = 350;
-    if (n > 1) {
+    if (mystery || m <= 1) {
+      // Sin ruleta: solo el suspenso de "Y el ganador es…".
+      setPhase('spin');
+      at += 2600;
+    } else {
       // Saltos cada vez más lentos, terminando justo en el ganador.
       let hops = 12;
-      while ((hops - 1) % n !== winnerIdx) hops++;
+      while ((hops - 1) % m !== wPos) hops++;
       setPhase('spin');
       for (let h = 0; h < hops; h++) {
         const f = h / (hops - 1);
         at += 70 + 380 * Math.pow(f, 2.4);
-        const i = h % n;
+        const i = candidates[h % m];
         timers.push(window.setTimeout(() => setLit(i), at));
       }
       at += 350;
@@ -713,14 +877,15 @@ function FinalStage({
     return () => timers.forEach((t) => window.clearTimeout(t));
     // Se reinicia solo si cambia la terna o el ganador (no con cada refresco de datos).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winner?.id, ids, winnerIdx]);
+  }, [winner?.id, ids, winnerIdx, excludedKey, mystery]);
 
+  const suspense = phase === 'spin' || phase === 'lock' || phase === 'blackout';
   const tileState = (i: number): TileState => {
+    if (suspense && i !== winnerIdx && excluded.has(nominees[i].id)) return 'out';
     if (phase === 'spin') return i === lit ? 'lit' : 'dim';
     if (phase === 'lock' || phase === 'blackout') return i === winnerIdx ? 'winner' : 'out';
     return 'normal';
   };
-  const suspense = phase === 'spin' || phase === 'lock' || phase === 'blackout';
 
   return (
     <div className="relative flex w-full flex-col items-center text-center">
@@ -796,7 +961,7 @@ function FinalStage({
                 </AnimatePresence>
               </div>
 
-              {nominees.length > 0 ? (
+              {mystery ? null : nominees.length > 0 ? (
                 <ul className="mt-6 flex w-full max-w-7xl flex-wrap justify-center gap-3 sm:mt-10 sm:gap-5">
                   {nominees.map((n, i) => (
                     <NomineeTile key={n.id} nominee={n} category={category} index={i} state={tileState(i)} />
@@ -818,7 +983,7 @@ function FinalStage({
               )}
             </motion.div>
           ) : (
-            winner && <WinnerHero category={category} number={number} nominee={winner} settings={settings} />
+            winner && <WinnerHero category={category} number={number} nominee={winner} settings={settings} second={second} third={third} />
           )}
         </AnimatePresence>
       </div>
@@ -940,7 +1105,7 @@ export default function SlideView({
     case 'cover':
       return <CoverSlide settings={settings} totalTernas={totalTernas} onStart={onStart} />;
     case 'terna':
-      return <TernaSlide category={slide.category} number={slide.number} total={totalTernas} count={slide.count} />;
+      return <TernaSlide category={slide.category} number={slide.number} total={totalTernas} count={slide.count} mystery={slide.mystery} />;
     case 'nominee':
       return <NomineeSlide category={slide.category} number={slide.number} nominee={slide.nominee} index={slide.index} count={slide.count} />;
     // Misma posición y mismo componente para las dos: así React conserva la pantalla y
@@ -955,8 +1120,13 @@ export default function SlideView({
           winner={slide.type === 'winner' ? slide.nominee : null}
           pending={slide.type === 'lineup' && !slide.hasWinner && KIND_INFO[slide.category.kind].winner}
           settings={settings}
+          second={slide.type === 'winner' ? slide.second : null}
+          third={slide.type === 'winner' ? slide.third : null}
+          mystery={slide.type === 'winner' && slide.mystery}
         />
       );
+    case 'podium':
+      return <PodiumStage category={slide.category} number={slide.number} step={slide.step} second={slide.second} third={slide.third} />;
     case 'mods':
       return <ModsSlide category={slide.category} mods={slide.mods} />;
     case 'end':

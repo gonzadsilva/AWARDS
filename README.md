@@ -43,6 +43,8 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 
 > **Ganadores automáticos:** si tu base ya existía, ejecutá también [`supabase/06_ganadores_automaticos.sql`](supabase/06_ganadores_automaticos.sql) (después de la 05). Hace que las ternas votadas se decidan solas por votos, agrega el desempate del admin y publica los ganadores automáticamente al terminar las votaciones. Se puede ejecutar más de una vez.
 
+> **Top 3 (podio):** si tu base ya existía, ejecutá también [`supabase/07_top3.sql`](supabase/07_top3.sql) (después de la 06). Agrega el 2° y 3° puesto a los datos de la comunidad (por ejemplo Subeador y Kickero del año): se eligen en **Panel → Ganadores** y se publican junto con el ganador. Se puede ejecutar más de una vez.
+
 > **¿Ya tenías la base creada con la versión anterior (12 categorías)?** Ejecutá [`supabase/05_nuevas_ternas.sql`](supabase/05_nuevas_ternas.sql). Renombra las 12 categorías anteriores a las nuevas **conservando nominados, votos y ganadores**, crea las que faltan, carga los nominados de Streamer del año y actualiza `cast_vote`. Se puede ejecutar más de una vez.
 
 ### Estructura de premios
@@ -54,7 +56,7 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 | **Menciones especiales** | Chatter más gracioso, Bardero del año, Streamer del año | Sí: 3–5 personas nominadas |
 | **Moderadores** | Mención especial a los mods | No: agradecimiento en bloque, sin ganador |
 
-**Modo presentación (`/admin/presentacion`, solo admin):** pantalla completa para la gala o el stream. Muestra cada terna en grande, después sus nominados de a uno y luego todos juntos. Si los ganadores ya se publicaron, al tocar **Revelar ganador** una luz recorre a los nominados, frena en el ganador y arranca la animación del trofeo (el ganador sale del servidor: en la presentación no se elige nada). Cierra con el agradecimiento a los mods. Se maneja con las flechas, Espacio o un presentador (clicker), con los botones de abajo o deslizando en el celular. ↓/↑ saltan de terna, **F** pone pantalla completa, **I** abre el índice. Los controles se esconden solos si no movés el mouse. Nunca muestra votos. Se abre solo desde el panel (**Modo presentación**) y pide el mismo login de admin: el público no tiene acceso.
+**Modo presentación (`/admin/presentacion`, solo admin):** pantalla completa para la gala o el stream. Muestra cada terna en grande, después sus nominados de a uno y luego todos juntos. Si un dato de la comunidad tiene podio, revela primero el 3° puesto y después el 2°. Si tiene un solo nominado (por ejemplo Suscriptor del año), no se muestra antes: va directo a la revelación. Si los ganadores ya se publicaron, al tocar **Revelar ganador** una luz recorre a los nominados, frena en el ganador y arranca la animación del trofeo (el ganador sale del servidor: en la presentación no se elige nada). Cierra con el agradecimiento a los mods. Se maneja con las flechas, Espacio o un presentador (clicker), con los botones de abajo o deslizando en el celular. ↓/↑ saltan de terna, **F** pone pantalla completa, **I** abre el índice. Los controles se esconden solos si no movés el mouse. Nunca muestra votos. Se abre solo desde el panel (**Modo presentación**) y pide el mismo login de admin: el público no tiene acceso.
 
 ### 2.3 Crear tu usuario de administrador
 1. **Authentication → Users → Add user → Create new user**: tu email y una contraseña fuerte. Marcá **Auto Confirm User**.
@@ -139,6 +141,7 @@ supabase/
   03_make_admin.sql    Da permisos de administrador a tu usuario
   05_nuevas_ternas.sql Migración desde la versión de 12 categorías a la de 17
   06_ganadores_automaticos.sql Ganadores por votos, desempate y publicación automática
+  07_top3.sql                 2° y 3° puesto (podio) para los datos de la comunidad
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
   context/             Datos públicos y votos del visitante

@@ -63,6 +63,9 @@ export interface Nominee {
 export interface Winner {
   category_id: string;
   nominee_id: string | null;
+  /** Podio opcional (solo datos de la comunidad). Requiere supabase/07_top3.sql. */
+  second_id?: string | null;
+  third_id?: string | null;
   revealed: boolean;
   revealed_at: string | null;
 }

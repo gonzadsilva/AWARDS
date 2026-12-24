@@ -53,37 +53,71 @@ export default function WinnersAdmin() {
     return list.filter((n) => (votesByNominee.get(n.id) ?? 0) === top);
   };
 
-  // ---- Datos de la comunidad: el ganador lo elige el admin ----
-  const choose = async (c: Category, n: Nominee | null) => {
+  // ---- Datos de la comunidad: el admin elige el ganador y, si quiere, el podio (2° y 3°) ----
+  type PlaceKey = 'nominee_id' | 'second_id' | 'third_id';
+  const PLACE_KEYS: PlaceKey[] = ['nominee_id', 'second_id', 'third_id'];
+  const savePlaces = async (c: Category, next: Record<PlaceKey, string | null>, okMsg: string) => {
     if (!supabase) return;
     const current = winnerOf(c);
-    if (current?.revealed && current.nominee_id !== (n?.id ?? null)) {
+    const cur: Record<PlaceKey, string | null> = {
+      nominee_id: current?.nominee_id ?? null,
+      second_id: current?.second_id ?? null,
+      third_id: current?.third_id ?? null,
+    };
+    const changed = PLACE_KEYS.filter((k) => next[k] !== cur[k]);
+    if (!changed.length) return;
+    if (current?.revealed) {
       const ok = await confirm({
-        title: 'Cambiar ganador ya publicado',
+        title: 'Cambiar un premio ya publicado',
         danger: true,
         confirmLabel: 'Cambiar',
-        message: n
-          ? 'Este premio ya es público. El nuevo ganador se mostrará inmediatamente en el sitio.'
+        message: next.nominee_id
+          ? 'Este premio ya es público: el cambio se mostrará inmediatamente en el sitio.'
           : 'Este premio ya es público. Al quitar el ganador, dejará de mostrarse en el sitio.',
       });
       if (!ok) return;
-    } else if (n && finished) {
+    } else if (finished && next.nominee_id && changed.includes('nominee_id')) {
+      const winnerName = nominees.find((n) => n.id === next.nominee_id)?.name ?? 'El ganador';
       const ok = await confirm({
         title: 'Publicar ganador',
         confirmLabel: 'Elegir y publicar',
-        message: `Las votaciones ya terminaron: ${n.name} se publicará en el sitio apenas lo elijas.`,
+        message: `Las votaciones ya terminaron: ${winnerName} se publicará en el sitio apenas lo elijas.`,
       });
       if (!ok) return;
     }
+    // Solo se envían los puestos que cambiaron.
+    const payload: Record<string, string | null> = { category_id: c.id };
+    changed.forEach((k) => (payload[k] = next[k]));
     setSaving(c.id);
-    const { error } = await supabase
-      .from('winners')
-      .upsert({ category_id: c.id, nominee_id: n?.id ?? null }, { onConflict: 'category_id' });
+    const { error } = await supabase.from('winners').upsert(payload, { onConflict: 'category_id' });
     setSaving(null);
-    if (error) return toast('error', errMsg(error));
-    toast('ok', n ? `Ganador elegido: ${n.name}` : 'Ganador quitado.');
+    if (error) {
+      return toast(
+        'error',
+        /second_id|third_id/.test(error.message) ? 'Falta ejecutar supabase/07_top3.sql en Supabase para guardar el podio.' : errMsg(error),
+      );
+    }
+    toast('ok', okMsg);
     await reload();
   };
+  /** Pone (o saca, si ya estaba) a un nominado en un puesto. Un nominado ocupa un solo puesto. */
+  const setPlace = (c: Category, n: Nominee, place: 1 | 2 | 3) => {
+    const w = winnerOf(c);
+    const key = PLACE_KEYS[place - 1];
+    const next: Record<PlaceKey, string | null> = {
+      nominee_id: w?.nominee_id ?? null,
+      second_id: w?.second_id ?? null,
+      third_id: w?.third_id ?? null,
+    };
+    const already = next[key] === n.id;
+    PLACE_KEYS.forEach((k) => {
+      if (next[k] === n.id) next[k] = null;
+    });
+    if (!already) next[key] = n.id;
+    const label = place === 1 ? 'Ganador' : `${place}° puesto`;
+    void savePlaces(c, next, already ? `${label}: quitado.` : `${label}: ${n.name}`);
+  };
+  const clearPlaces = (c: Category) => void savePlaces(c, { nominee_id: null, second_id: null, third_id: null }, 'Ganador y podio quitados.');
 
   // ---- Ternas votadas: solo desempate ----
   const breakTie = async (c: Category, n: Nominee | null) => {
@@ -160,6 +194,8 @@ export default function WinnersAdmin() {
               const w = winnerOf(c);
               const list = inCategory(c);
               const winner = list.find((n) => n.id === w?.nominee_id) ?? null;
+              const second = list.find((n) => n.id === w?.second_id) ?? null;
+              const third = list.find((n) => n.id === w?.third_id) ?? null;
               return (
                 <PanelCard
                   key={c.id}
@@ -172,41 +208,64 @@ export default function WinnersAdmin() {
                   actions={<PublishChip winner={w} finished={finished} />}
                 >
                   <WinnerBar winner={winner} onPreview={winner ? () => setPreview({ category: c, nominee: winner }) : undefined} emptyText="Sin ganador elegido" />
+                  {(second || third) && (
+                    <p className="-mt-1 mb-3 text-xs text-snow/55">
+                      Podio: {second && <><span className="text-neon">2°</span> {second.name}</>}
+                      {second && third && ' · '}
+                      {third && <><span className="text-neon">3°</span> {third.name}</>}
+                    </p>
+                  )}
+                  {list.length === 1 && (
+                    <p className="-mt-1 mb-3 text-xs text-snow/45">Un solo nominado: en la presentación no se muestra antes, se revela directo.</p>
+                  )}
                   <ul className="space-y-1.5">
                     {list.map((n) => {
-                      const selected = n.id === w?.nominee_id;
+                      const place = n.id === w?.nominee_id ? 1 : n.id === w?.second_id ? 2 : n.id === w?.third_id ? 3 : 0;
                       return (
-                        <li key={n.id}>
-                          <button
-                            disabled={saving === c.id}
-                            onClick={() => void choose(c, selected ? null : n)}
-                            className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                              selected ? 'border-gold/60 bg-gold/10' : 'border-white/5 hover:border-white/20 hover:bg-white/[0.03]'
-                            }`}
-                          >
-                            <Avatar name={n.name} src={n.avatar_url} size="sm" gold={selected} />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold">{n.name}</span>
-                              <span className="text-xs text-snow/45">
-                                {n.stat_value ? `${n.stat_value}${c.stat_label ? ` ${c.stat_label}` : ''}` : 'Sin dato cargado'}
-                              </span>
+                        <li
+                          key={n.id}
+                          className={`flex items-center gap-3 rounded-xl border p-2.5 transition ${
+                            place === 1 ? 'border-gold/60 bg-gold/10' : place ? 'border-neon/40 bg-neon/5' : 'border-white/5'
+                          }`}
+                        >
+                          <Avatar name={n.name} src={n.avatar_url} size="sm" gold={place === 1} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{n.name}</span>
+                            <span className="text-xs text-snow/45">
+                              {n.stat_value ? `${n.stat_value}${c.stat_label ? ` ${c.stat_label}` : ''}` : 'Sin dato cargado'}
                             </span>
-                            {selected ? (
-                              <span className="flex items-center gap-1 text-xs font-bold uppercase text-gold">
-                                <Check className="h-4 w-4" /> Ganador
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-snow/30">Elegir</span>
-                            )}
-                          </button>
+                          </span>
+                          <span className="flex shrink-0 gap-1" role="group" aria-label={`Puesto de ${n.name}`}>
+                            {([1, 2, 3] as const).map((p) => (
+                              <button
+                                key={p}
+                                disabled={saving === c.id}
+                                onClick={() => setPlace(c, n, p)}
+                                aria-pressed={place === p}
+                                title={p === 1 ? 'Ganador' : `${p}° puesto (podio, opcional)`}
+                                className={`h-8 min-w-[2.25rem] rounded-lg border px-2 font-display text-[11px] font-bold transition disabled:opacity-50 ${
+                                  place === p
+                                    ? p === 1
+                                      ? 'border-gold bg-gold text-abyss'
+                                      : 'border-neon bg-neon/20 text-neon'
+                                    : 'border-white/10 text-snow/50 hover:border-white/30 hover:text-snow'
+                                }`}
+                              >
+                                {p === 1 ? <Crown className="mx-auto h-3.5 w-3.5" /> : `${p}°`}
+                              </button>
+                            ))}
+                          </span>
                         </li>
                       );
                     })}
                     {!list.length && <li className="py-4 text-center text-sm text-snow/40">Sin nominados.</li>}
                   </ul>
-                  {winner && (
-                    <button className="mt-3 flex items-center gap-1 text-xs text-snow/40 hover:text-red-300" onClick={() => void choose(c, null)}>
-                      <X className="h-3.5 w-3.5" /> Quitar ganador
+                  <p className="mt-2 text-[11px] text-snow/35">
+                    <Crown className="mr-1 inline h-3 w-3 -translate-y-px" /> = ganador. 2° y 3° son opcionales: si los elegís, la presentación revela el podio antes del ganador.
+                  </p>
+                  {(winner || second || third) && (
+                    <button className="mt-3 flex items-center gap-1 text-xs text-snow/40 hover:text-red-300" onClick={() => clearPlaces(c)}>
+                      <X className="h-3.5 w-3.5" /> Quitar ganador y podio
                     </button>
                   )}
                 </PanelCard>

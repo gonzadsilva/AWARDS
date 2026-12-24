@@ -81,26 +81,28 @@
     @apply font-display text-[11px] font-semibold uppercase tracking-[0.32em] text-neon;
   }
   .section-title {
-    @apply font-display text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl;
+    @apply text-silver font-display text-3xl font-extrabold uppercase leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl;
   }
 
-  /* Palabras destacadas de los títulos: el verde del canal con acabado metálico.
-     Degradé vertical: reflejo claro arriba, el verde del canal, una franja oscura al
-     medio (el "horizonte" del metal) y un rebote de luz abajo; más un borde de luz
-     para que resalte sobre el fondo oscuro. */
+  /* Palabras destacadas de los títulos: verde esmeralda brillante en 3D.
+     Cara: degradé del verde del canal (luz arriba, más profundo abajo) con dos franjas
+     diagonales de reflejo, como un plástico o metal laqueado. Un filo claro marca el
+     borde de arriba y la extrusión (capas cada vez más oscuras hacia abajo) le da
+     volumen. Todo en em: la profundidad acompaña el tamaño del texto. */
   .text-neon-gradient {
     background-image: linear-gradient(
-      180deg,
-      #f2fbf3 0%,
-      #b9e4c1 14%,
-      #74c182 32%,
-      #519a5e 44%,
-      #1c5228 50%,
-      #2a783a 55%,
-      #5eae6b 68%,
-      #c4ecca 82%,
-      #6db478 100%
-    );
+        118deg,
+        transparent 0%,
+        transparent 34%,
+        rgba(255, 255, 255, 0.2) 34%,
+        rgba(255, 255, 255, 0.2) 41%,
+        transparent 41%,
+        transparent 58%,
+        rgba(255, 255, 255, 0.12) 58%,
+        rgba(255, 255, 255, 0.12) 62%,
+        transparent 62%
+      ),
+      linear-gradient(180deg, #93e2a3 0%, #55bf6d 20%, #3aa253 42%, #2a8a42 60%, #1f7234 80%, #34904a 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -108,15 +110,71 @@
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     text-shadow: none;
-    /* Relieve 3D: un filo de luz arriba y capas cada vez más oscuras hacia abajo (la
-       "extrusión"), más una sombra que la despega del fondo. Las medidas van en em para
-       que la profundidad sea proporcional al tamaño del texto. */
     filter: var(--metal-3d);
   }
   :root {
-    --metal-3d: drop-shadow(0 -0.012em 0 rgba(235, 255, 238, 0.55)) drop-shadow(0 0.012em 0 #2f7d3d)
-      drop-shadow(0 0.012em 0 #276d34) drop-shadow(0 0.012em 0 #205e2c) drop-shadow(0 0.012em 0 #1a4f25)
-      drop-shadow(0 0.012em 0 #14411d) drop-shadow(0 0.012em 0 #0f3317) drop-shadow(0 0.06em 0.09em rgba(0, 0, 0, 0.65));
+    --metal-3d: drop-shadow(0 -0.014em 0 rgba(210, 255, 220, 0.7)) drop-shadow(0 0.012em 0 #23692f) drop-shadow(0 0.012em 0 #1f5f2a) drop-shadow(0 0.012em 0 #1a5325)
+      drop-shadow(0 0.012em 0 #15461f) drop-shadow(0 0.012em 0 #113a19) drop-shadow(0 0.012em 0 #0c2d13)
+      drop-shadow(0 0.012em 0 #08210d) drop-shadow(0 0.07em 0.1em rgba(0, 0, 0, 0.7));
+  }
+  /* Palabras blancas de los títulos: blanco plateado con relieve gris hacia abajo.
+     Va con text-shadow (queda debajo de la letra), así que se puede poner en un título
+     entero: las palabras verdes de adentro apagan la sombra y usan su propio relieve. */
+  .text-silver {
+    color: #f6f8f7;
+    text-shadow: 0 -0.006em 0 #ffffff, 0 0.011em 0 #d3d7d5, 0 0.022em 0 #bcc0be, 0 0.033em 0 #a4a8a6,
+      0 0.044em 0 #8c908e, 0 0.055em 0 #747876, 0 0.066em 0 #5d615f, 0 0.077em 0 #474a49,
+      0 0.1em 0.12em rgba(0, 0, 0, 0.65);
+  }
+  /* Destellos sobre una palabra verde (dos estrellitas que titilan en las puntas). */
+  .glint {
+    position: relative;
+  }
+  .glint::before,
+  .glint::after {
+    content: '';
+    position: absolute;
+    width: 0.42em;
+    height: 0.42em;
+    pointer-events: none;
+    background: radial-gradient(circle, #fff 0 6%, rgba(220, 255, 228, 0.8) 10%, transparent 34%),
+      linear-gradient(90deg, transparent 46%, rgba(255, 255, 255, 0.95) 50%, transparent 54%),
+      linear-gradient(0deg, transparent 46%, rgba(255, 255, 255, 0.95) 50%, transparent 54%);
+    -webkit-mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, 0.6) 35%, transparent 70%);
+    mask: radial-gradient(circle, #000 0 18%, rgba(0, 0, 0, 0.6) 35%, transparent 70%);
+    animation: glint 2.8s ease-in-out infinite;
+  }
+  .glint::before {
+    left: -0.12em;
+    top: -0.08em;
+  }
+  .glint::after {
+    right: -0.14em;
+    bottom: 0.02em;
+    animation-delay: 1.4s;
+  }
+  @keyframes glint {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0.3) rotate(0deg);
+    }
+    30%,
+    45% {
+      opacity: 1;
+      transform: scale(1) rotate(45deg);
+    }
+    70% {
+      opacity: 0;
+      transform: scale(0.4) rotate(90deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glint::before,
+    .glint::after {
+      animation: none;
+      opacity: 0;
+    }
   }
   /* Nombre del ganador (presentación): cromo platinado con relieve 3D. */
   .text-platinum {

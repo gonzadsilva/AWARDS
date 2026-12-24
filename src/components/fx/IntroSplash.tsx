@@ -50,14 +50,14 @@ export default function IntroSplash({ name }: { name: string }) {
             >
               {LOGO_URL ? <BrandLogo className="h-28 sm:h-36" framed={false} /> : <Trophy className="h-36 w-28 sm:h-44 sm:w-36" />}
             </motion.div>
-            <div className="mt-7 overflow-hidden">
+            <div className="mt-7 overflow-hidden px-3 pb-4 pt-1">
               <motion.h1
                 className="font-display text-4xl font-black uppercase tracking-tight sm:text-6xl"
                 initial={{ y: '110%' }}
                 animate={{ y: 0 }}
                 transition={{ delay: 0.35, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               >
-                <span className="text-snow">{first}</span> {last && <span className="text-neon-gradient">{last}</span>}
+                <span className="text-silver">{first}</span> {last && <span className="text-neon-gradient glint">{last}</span>}
               </motion.h1>
             </div>
             <motion.div

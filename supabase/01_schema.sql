@@ -145,17 +145,35 @@ create index if not exists votes_nominee_idx on public.votes (nominee_id);
 
 -- ---------------------------------------------------------------------
 -- Ganadores oficiales. Ternas votadas: los calcula el servidor con los votos.
--- Datos de la comunidad: los elige el organizador. Solo son públicos cuando revealed = true.
+-- Datos de la comunidad: los elige el organizador, con un podio opcional (2° y 3°).
+-- Solo son públicos cuando revealed = true.
 -- ---------------------------------------------------------------------
 create table if not exists public.winners (
   category_id  uuid primary key references public.categories (id) on delete cascade,
   nominee_id   uuid,
+  second_id    uuid,
+  third_id     uuid,
   revealed     boolean not null default false,
   revealed_at  timestamptz,
   updated_at   timestamptz not null default now(),
   foreign key (nominee_id, category_id)
     references public.nominees (id, category_id) on delete set null (nominee_id)
 );
+
+-- Podio (2° y 3° puesto) para bases creadas antes de que existiera.
+alter table public.winners add column if not exists second_id uuid;
+alter table public.winners add column if not exists third_id uuid;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'winners_second_fk') then
+    alter table public.winners add constraint winners_second_fk
+      foreign key (second_id, category_id) references public.nominees (id, category_id) on delete set null (second_id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'winners_third_fk') then
+    alter table public.winners add constraint winners_third_fk
+      foreign key (third_id, category_id) references public.nominees (id, category_id) on delete set null (third_id);
+  end if;
+end $$;
 
 -- ---------------------------------------------------------------------
 -- updated_at automático
@@ -535,13 +553,26 @@ begin
     end if;
   end if;
 
+  -- Podio: solo en los datos de la comunidad, y sin repetir nominados.
+  if v_kind is distinct from 'community' then
+    new.second_id := null;
+    new.third_id := null;
+  elsif (new.nominee_id is not null and (new.nominee_id = new.second_id or new.nominee_id = new.third_id))
+        or (new.second_id is not null and new.second_id = new.third_id) then
+    raise exception 'Un mismo nominado no puede ocupar dos puestos del podio.'
+      using errcode = '23514';
+  end if;
+
   -- Publicación automática: se ve recién cuando terminan las votaciones.
   new.revealed := new.nominee_id is not null and coalesce(v_active, false) and private.voting_finished();
   if not new.revealed then
     new.revealed_at := null;
   elsif tg_op = 'INSERT' then
     new.revealed_at := now();
-  elsif old.revealed and old.nominee_id is not distinct from new.nominee_id then
+  elsif old.revealed
+        and old.nominee_id is not distinct from new.nominee_id
+        and old.second_id is not distinct from new.second_id
+        and old.third_id is not distinct from new.third_id then
     new.revealed_at := old.revealed_at;
   else
     new.revealed_at := now();

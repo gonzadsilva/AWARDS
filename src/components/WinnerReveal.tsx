@@ -29,6 +29,7 @@ export default function WinnerReveal({
   eventName,
   year,
   ceremony,
+  podium,
 }: {
   open: boolean;
   onClose: () => void;
@@ -37,6 +38,8 @@ export default function WinnerReveal({
   eventName: string;
   year: number;
   ceremony?: { index: number; total: number; onNext: () => void };
+  /** Podio opcional (datos de la comunidad). */
+  podium?: { second: Nominee | null; third: Nominee | null };
 }) {
   const [run, setRun] = useState(0);
   // La fase se deriva de la clave del premio actual: al pasar al siguiente (o repetir)
@@ -238,6 +241,26 @@ export default function WinnerReveal({
                   >
                     Ganador · {eventName} {year}
                   </motion.p>
+
+                  {(podium?.second || podium?.third) && (
+                    <motion.div
+                      className="mt-3 flex flex-wrap justify-center gap-2"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 1.1 }}
+                    >
+                      {[
+                        { p: 2, n: podium?.second },
+                        { p: 3, n: podium?.third },
+                      ]
+                        .filter((x) => x.n)
+                        .map((x) => (
+                          <span key={x.p} className="chip border-white/15 bg-white/5 !px-3 !py-1.5 !text-[11px] text-snow/75">
+                            <span className="text-neon">{x.p}°</span> {x.n!.name}
+                          </span>
+                        ))}
+                    </motion.div>
+                  )}
 
                   {nominee.description && (
                     <motion.p
