@@ -3,6 +3,7 @@ import { ChevronDown, Sparkles } from 'lucide-react';
 import Particles from '../components/fx/Particles';
 import copaUrl from '../assets/copa.webp';
 import Countdown from '../components/Countdown';
+import { streamLink } from '../lib/live';
 import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import { useData } from '../context/DataContext';
 import { useGoToSection } from '../components/layout/Navbar';
@@ -69,10 +70,10 @@ export default function Hero() {
               <img
                 src={copaUrl}
                 alt="Copa de los premios"
-                width={515}
-                height={640}
+                width={720}
+                height={679}
                 decoding="async"
-                className="h-44 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-60"
+                className="h-44 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-64"
               />
             </div>
           </motion.div>
@@ -137,7 +138,7 @@ export default function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.4, ease }}
         >
-          <Countdown date={settings.event_date} />
+          <Countdown date={settings.event_date} live={!!settings.live_now} stream={streamLink(settings)} eventName={settings.event_name} />
         </motion.div>
 
         <button

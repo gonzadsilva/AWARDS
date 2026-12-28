@@ -547,7 +547,7 @@ grant  execute on function public.is_admin() to anon, authenticated;
 --    el servidor al cerrarse la votación. Empate o sin votos: desempata el
 --    admin con admin_break_tie(), solo entre los empatados.
 --  · Datos de la comunidad: el admin elige el ganador. Moderadores: sin ganador.
---  · Todo se publica solo cuando terminan las votaciones.
+--  · Se publica cuando el admin lo revela en la presentación (ver más abajo).
 -- =====================================================================
 -- Desempates elegidos por el admin (privado: no se expone por la API).
 create table if not exists private.tiebreaks (
@@ -805,3 +805,400 @@ create policy "media_admin_update" on storage.objects
 drop policy if exists "media_admin_delete" on storage.objects;
 create policy "media_admin_delete" on storage.objects
   for delete to authenticated using (bucket_id = 'media' and public.is_admin());
+
+-- =====================================================================
+--  GANADORES PUBLICADOS EN VIVO DESDE LA PRESENTACIÓN (ver 09_gala_en_vivo.sql)
+--  Los ganadores no se publican solos: los publica el admin al revelarlos.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 2) Interruptor de la gala en vivo (público: lo lee la home)
+-- ---------------------------------------------------------------------
+alter table public.event_settings add column if not exists live_now boolean not null default false;
+comment on column public.event_settings.live_now is 'La gala se está transmitiendo ahora (la web muestra el aviso y actualiza los ganadores en vivo).';
+
+-- ---------------------------------------------------------------------
+-- 1) Reglas de la tabla de ganadores (reemplaza la versión de 07)
+-- ---------------------------------------------------------------------
+create or replace function private.winners_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind    text;
+  v_active  boolean;
+  v_want    boolean;
+  v_allowed boolean;
+begin
+  select c.kind, c.is_active into v_kind, v_active
+    from public.categories c where c.id = new.category_id;
+
+  if v_kind = 'mods' then
+    -- Los moderadores reciben un agradecimiento, no un premio.
+    new.nominee_id := null;
+  elsif v_kind in ('clip', 'mention')
+        and new.nominee_id is not null
+        and coalesce(current_setting('lkq.winners_sync', true), '') <> 'on' then
+    if tg_op = 'INSERT' or new.nominee_id is distinct from old.nominee_id then
+      raise exception 'El ganador de esta terna se calcula automáticamente con los votos.'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  -- Podio: solo en los datos de la comunidad, y sin repetir nominados.
+  if v_kind is distinct from 'community' then
+    new.second_id := null;
+    new.third_id := null;
+  elsif (new.nominee_id is not null and (new.nominee_id = new.second_id or new.nominee_id = new.third_id))
+        or (new.second_id is not null and new.second_id = new.third_id) then
+    raise exception 'Un mismo nominado no puede ocupar dos puestos del podio.'
+      using errcode = '23514';
+  end if;
+
+  -- Publicación: SOLO la cambia admin_publish_winner() (la presentación o el
+  -- panel). Cualquier otra escritura conserva el estado que ya tenía.
+  if coalesce(current_setting('lkq.winners_publish', true), '') = 'on' then
+    v_want := coalesce(new.revealed, false);
+  elsif tg_op = 'INSERT' then
+    v_want := false;
+  else
+    v_want := coalesce(old.revealed, false);
+  end if;
+  -- Nunca con las votaciones abiertas, sin ganador o con la terna oculta.
+  v_allowed := new.nominee_id is not null and coalesce(v_active, false) and private.voting_finished();
+  new.revealed := v_want and v_allowed;
+
+  if not new.revealed then
+    new.revealed_at := null;
+  elsif tg_op = 'INSERT' or not old.revealed then
+    new.revealed_at := now();
+  elsif old.nominee_id is not distinct from new.nominee_id
+        and old.second_id is not distinct from new.second_id
+        and old.third_id is not distinct from new.third_id then
+    new.revealed_at := old.revealed_at;
+  else
+    new.revealed_at := now();
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function private.winners_guard() from public, anon, authenticated;
+
+-- Publica (u oculta) el ganador de una terna.
+-- Devuelve 'ok' | 'not_ready' (sin ganador definido o votaciones abiertas) | 'invalid'.
+create or replace function public.admin_publish_winner(p_category_id uuid, p_publish boolean default true)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_kind     text;
+  v_revealed boolean;
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+  select c.kind into v_kind from public.categories c where c.id = p_category_id;
+  if v_kind is null or v_kind = 'mods' then
+    return 'invalid';
+  end if;
+
+  perform set_config('lkq.winners_publish', 'on', true);
+  update public.winners set revealed = coalesce(p_publish, false)
+   where category_id = p_category_id
+  returning revealed into v_revealed;
+  perform set_config('lkq.winners_publish', '', true);
+
+  if coalesce(p_publish, false) and not coalesce(v_revealed, false) then
+    return 'not_ready';
+  end if;
+  return 'ok';
+end;
+$$;
+
+-- Publica (u oculta) todos los ganadores definidos. Devuelve cuántos quedan publicados.
+create or replace function public.admin_publish_all_winners(p_publish boolean default true)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+  perform set_config('lkq.winners_publish', 'on', true);
+  update public.winners set revealed = coalesce(p_publish, false) where true;
+  perform set_config('lkq.winners_publish', '', true);
+  select count(*) into v_count from public.winners where revealed;
+  return v_count;
+end;
+$$;
+
+revoke execute on function public.admin_publish_winner(uuid, boolean) from public, anon;
+grant  execute on function public.admin_publish_winner(uuid, boolean) to authenticated;
+revoke execute on function public.admin_publish_all_winners(boolean) from public, anon;
+grant  execute on function public.admin_publish_all_winners(boolean) to authenticated;
+
+-- La primera vez: se ocultan los ganadores que ya estaban publicados
+-- automáticamente, para revelarlos en la gala. (Las siguientes veces no
+-- toca nada, así se puede volver a ejecutar en plena gala sin problemas.)
+do $$
+begin
+  if not exists (select 1 from private.app_secrets where key = 'winners_publish_mode') then
+    perform set_config('lkq.winners_publish', 'on', true);
+    update public.winners set revealed = false where revealed;
+    perform set_config('lkq.winners_publish', '', true);
+    insert into private.app_secrets (key, value) values ('winners_publish_mode', 'presentation');
+  end if;
+end $$;
+
+-- =====================================================================
+--  ANTI-BOTS EN LA VOTACIÓN: Cloudflare Turnstile (ver 10_antibots.sql)
+-- =====================================================================
+
+-- Secreto compartido con la función de Netlify (se genera una sola vez).
+insert into private.app_secrets (key, value)
+values ('vote_pass_secret', encode(extensions.gen_random_bytes(32), 'hex'))
+on conflict (key) do nothing;
+
+-- ¿El pase es válido para este identificador anónimo?
+-- Formato: v1.<vence (segundos unix)>.<hmac-sha256 hex de "<vence>.<sha256(token)>">
+create or replace function private.valid_vote_pass(p_pass text, p_voter_token text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_secret text;
+  v_parts  text[];
+  v_exp    bigint;
+  v_now    bigint := extract(epoch from now())::bigint;
+begin
+  select value into v_secret from private.app_secrets where key = 'vote_pass_secret';
+  if v_secret is null or p_pass is null or p_voter_token is null or char_length(p_pass) > 200 then
+    return false;
+  end if;
+  v_parts := string_to_array(p_pass, '.');
+  if coalesce(array_length(v_parts, 1), 0) <> 3 or v_parts[1] <> 'v1'
+     or v_parts[2] !~ '^[0-9]{10,12}$' or v_parts[3] !~ '^[0-9a-f]{64}$' then
+    return false;
+  end if;
+  v_exp := v_parts[2]::bigint;
+  if v_exp < v_now or v_exp > v_now + 3 * 3600 then
+    return false;
+  end if;
+  return v_parts[3] = encode(extensions.hmac(
+    v_parts[2] || '.' || encode(extensions.digest(p_voter_token, 'sha256'), 'hex'),
+    v_secret, 'sha256'), 'hex');
+end;
+$$;
+revoke execute on function private.valid_vote_pass(text, text) from public, anon, authenticated;
+
+-- cast_vote con el pase anti-bots (reemplaza la versión de 3 parámetros).
+drop function if exists public.cast_vote(uuid, uuid, text);
+create or replace function public.cast_vote(
+  p_category_id uuid,
+  p_nominee_id  uuid,
+  p_voter_token text,
+  p_pass        text default null
+)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  -- Límites anti-abuso por conexión (ajustables):
+  c_max_votes_per_network_per_category_per_day constant integer := 12;
+  c_max_attempts_per_network_per_10min         constant integer := 90;
+
+  v_pepper     text;
+  v_voter_hash text;
+  v_headers    json;
+  v_ip         text;
+  v_ip_hash    text;
+  v_hits       integer;
+  v_open       boolean;
+  v_kind       text;
+begin
+  -- 1) Validaciones básicas de entrada
+  if p_category_id is null or p_nominee_id is null
+     or p_voter_token is null or p_voter_token !~ '^[A-Za-z0-9_-]{32,128}$' then
+    return 'invalid';
+  end if;
+
+  select value into v_pepper from private.app_secrets where key = 'vote_pepper';
+
+  -- 2) Rate limiting por conexión (hash con sal diaria, nunca la IP en claro)
+  begin
+    v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  exception when others then
+    v_headers := '{}'::json;
+  end;
+  v_ip := nullif(trim(coalesce(
+            v_headers ->> 'cf-connecting-ip',
+            split_part(v_headers ->> 'x-forwarded-for', ',', 1),
+            v_headers ->> 'x-real-ip',
+            '')), '');
+
+  if v_ip is not null then
+    v_ip_hash := encode(extensions.digest(
+      v_ip || ':' || v_pepper || ':' || to_char(now() at time zone 'utc', 'YYYY-MM-DD'),
+      'sha256'), 'hex');
+
+    -- intentos totales (cualquier categoría) en ventanas de 10 minutos
+    insert into private.vote_rate_limits as r (ip_hash, bucket, window_start, hits)
+    values (v_ip_hash, 'attempts',
+            to_timestamp(floor(extract(epoch from now()) / 600) * 600), 1)
+    on conflict (ip_hash, bucket, window_start) do update set hits = r.hits + 1
+    returning hits into v_hits;
+
+    if v_hits > c_max_attempts_per_network_per_10min then
+      return 'rate_limited';
+    end if;
+
+    -- votos aceptados por categoría y por día desde la misma conexión
+    select hits into v_hits from private.vote_rate_limits
+     where ip_hash = v_ip_hash
+       and bucket = 'cat:' || p_category_id::text
+       and window_start = date_trunc('day', now());
+    if coalesce(v_hits, 0) >= c_max_votes_per_network_per_category_per_day then
+      return 'rate_limited';
+    end if;
+  end if;
+
+  -- 2b) Anti-bots: con la protección activada, hace falta un pase válido.
+  if exists (select 1 from private.app_secrets where key = 'vote_pass_required' and value = 'on')
+     and not private.valid_vote_pass(p_pass, p_voter_token) then
+    return 'captcha';
+  end if;
+
+  -- 3) Solo se votan las ternas de contenido (clip) y las menciones especiales (mention).
+  --    Los datos de la comunidad y el agradecimiento a moderadores no se votan.
+  --    ¿La votación está abierta? (global + categoría activa + categoría abierta)
+  select (s.voting_open and c.is_active and c.voting_open), c.kind
+    into v_open, v_kind
+    from public.categories c
+    cross join public.event_settings s
+   where c.id = p_category_id;
+
+  if v_open is null or v_kind is null or v_kind not in ('clip', 'mention') then
+    return 'invalid';
+  end if;
+  if not v_open then
+    return 'voting_closed';
+  end if;
+
+  -- 4) El nominado debe pertenecer a la categoría
+  if not exists (
+    select 1 from public.nominees n
+     where n.id = p_nominee_id and n.category_id = p_category_id
+  ) then
+    return 'invalid';
+  end if;
+
+  -- 5) Un voto por categoría y por identificador anónimo
+  v_voter_hash := encode(extensions.digest(p_voter_token || ':' || v_pepper, 'sha256'), 'hex');
+
+  insert into public.votes (category_id, nominee_id, voter_hash)
+  values (p_category_id, p_nominee_id, v_voter_hash)
+  on conflict (category_id, voter_hash) do nothing;
+
+  if not found then
+    return 'already_voted';
+  end if;
+
+  if v_ip_hash is not null then
+    insert into private.vote_rate_limits as r (ip_hash, bucket, window_start, hits)
+    values (v_ip_hash, 'cat:' || p_category_id::text, date_trunc('day', now()), 1)
+    on conflict (ip_hash, bucket, window_start) do update set hits = r.hits + 1;
+  end if;
+
+  -- limpieza ocasional de registros de rate limiting viejos
+  if random() < 0.05 then
+    delete from private.vote_rate_limits where window_start < now() - interval '48 hours';
+  end if;
+
+  return 'ok';
+end;
+$$;
+revoke execute on function public.cast_vote(uuid, uuid, text, text) from public;
+grant  execute on function public.cast_vote(uuid, uuid, text, text) to anon, authenticated;
+
+-- Panel: estado de la protección. Nunca devuelve el secreto.
+create or replace function public.admin_vote_protection()
+returns json
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+  return json_build_object(
+    'ready', exists (select 1 from private.app_secrets where key = 'vote_pass_secret'),
+    'required', exists (select 1 from private.app_secrets where key = 'vote_pass_required' and value = 'on')
+  );
+end;
+$$;
+
+-- Panel: prueba un pase recién obtenido (para activar la protección sin miedo).
+create or replace function public.admin_check_vote_pass(p_pass text, p_voter_token text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+  return private.valid_vote_pass(p_pass, p_voter_token);
+end;
+$$;
+
+-- Panel: activar / desactivar la protección.
+create or replace function public.admin_set_vote_protection(p_required boolean)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado' using errcode = '42501';
+  end if;
+  if coalesce(p_required, false) and not exists (select 1 from private.app_secrets where key = 'vote_pass_secret') then
+    return 'not_ready';
+  end if;
+  insert into private.app_secrets (key, value) values ('vote_pass_required', case when p_required then 'on' else 'off' end)
+  on conflict (key) do update set value = excluded.value;
+  return 'ok';
+end;
+$$;
+
+revoke execute on function public.admin_vote_protection() from public, anon;
+grant  execute on function public.admin_vote_protection() to authenticated;
+revoke execute on function public.admin_check_vote_pass(text, text) from public, anon;
+grant  execute on function public.admin_check_vote_pass(text, text) to authenticated;
+revoke execute on function public.admin_set_vote_protection(boolean) from public, anon;
+grant  execute on function public.admin_set_vote_protection(boolean) to authenticated;
+
+-- Copiá este valor en Netlify → Site configuration → Environment variables
+-- como VOTE_PASS_SECRET (ver README). Es privado: no lo publiques.
+select value as "VOTE_PASS_SECRET (copiar en Netlify)" from private.app_secrets where key = 'vote_pass_secret';

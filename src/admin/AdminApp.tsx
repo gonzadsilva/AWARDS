@@ -214,11 +214,12 @@ export default function AdminApp() {
 
   return (
     <Routes>
-      {/* Pantalla completa, sin la barra del panel. Usa los mismos datos públicos que el sitio. */}
+      {/* Pantalla completa, sin la barra del panel. Recibe también los ganadores sin publicar:
+          los publica a medida que se revelan (ver Presentation.tsx). */}
       <Route
         path="presentacion"
         element={
-          <DataProvider>
+          <DataProvider includeUnpublished>
             <Suspense
               fallback={
                 <div className="grid min-h-dvh place-items-center">

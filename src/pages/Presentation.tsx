@@ -1,20 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Globe, LayoutGrid, Maximize, Minimize, Radio, RotateCcw, X } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import SlideView from '../components/presentation/Slides';
 import BrandLogo from '../components/BrandLogo';
 import Particles from '../components/fx/Particles';
 import Spinner from '../components/ui/Spinner';
 import { CategoryIcon } from '../lib/icons';
-import { KIND_INFO } from '../lib/categoryKinds';
+import { hasWinner, isVotingFinished, KIND_INFO } from '../lib/categoryKinds';
+import { supabase } from '../lib/supabase';
 import { buildSlides, isSectionStart, pad2, stageKey, type Slide } from '../lib/presentation';
 import MusicControl from '../components/presentation/MusicControl';
 import { duckMusic, initMusic, MEDIA_PLAY_EVENT, stopMusic, toggleMusic } from '../lib/presentationMusic';
+import { stopRoll, unlockSfx } from '../lib/presentationSfx';
 
 /** Tras este tiempo sin mover el mouse se ocultan los controles (pantalla limpia para el stream). */
 const IDLE_MS = 2800;
+/**
+ * El ganador se publica en la web unos segundos después de empezar su revelación:
+ * así la animación termina en pantalla y el stream (que llega con demora a los
+ * espectadores) lo muestra antes de que aparezca en la web. Si se avanza antes,
+ * se publica en ese momento.
+ */
+const PUBLISH_DELAY_MS = 10_000;
+
+type PublishState = 'waiting' | 'sending' | 'done' | 'error';
+
+const PUBLISH_ERRORS: Record<string, string> = {
+  not_ready: 'Las votaciones siguen abiertas o el ganador no está definido.',
+  invalid: 'Esta categoría no tiene ganador.',
+};
 
 const variants = {
   enter: (dir: number) => ({ opacity: 0, x: dir * 90 }),
@@ -58,11 +74,13 @@ function nextLabel(cur: Slide, next: Slide | undefined) {
 /**
  * Modo presentación: pantalla completa, una diapositiva a la vez.
  * Cada terna se presenta en grande y después sus nominados, de a uno.
- * Si el ganador ya se publicó (al terminar las votaciones) se revela al final de la terna.
- * No muestra votos: solo lo que ya es público en el sitio.
+ * Al final de cada terna se revela el ganador (definido por los votos o por el admin)
+ * y en ese momento se publica en la web: los ganadores salen a la luz junto con la gala.
+ * No muestra votos.
  */
 export default function Presentation() {
   const { loading, error, reload, previewMode, settings, categories, nomineesByCategory, nomineeById, winners } = useData();
+  const canPublish = !previewMode && !!supabase;
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
@@ -89,6 +107,7 @@ export default function Presentation() {
   }, [slide?.key]);
 
   const [dir, setDir] = useState(1);
+  const dirRef = useRef(1);
   const [indexOpen, setIndexOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
 
@@ -98,8 +117,14 @@ export default function Presentation() {
     void initMusic();
     const onMedia = () => duckMusic(true);
     window.addEventListener(MEDIA_PLAY_EVENT, onMedia);
+    // Los efectos de sonido necesitan una interacción previa (tecla o clic) para sonar.
+    window.addEventListener('keydown', unlockSfx);
+    window.addEventListener('pointerdown', unlockSfx);
     return () => {
       window.removeEventListener(MEDIA_PLAY_EVENT, onMedia);
+      window.removeEventListener('keydown', unlockSfx);
+      window.removeEventListener('pointerdown', unlockSfx);
+      stopRoll();
       duckMusic(false);
       stopMusic();
     };
@@ -110,10 +135,96 @@ export default function Presentation() {
       const t = Math.max(0, Math.min(slides.length - 1, to));
       if (t === idx) return;
       setDir(t > idx ? 1 : -1);
+      dirRef.current = t > idx ? 1 : -1;
       setParams({ s: slides[t].key }, { replace: true });
     },
     [idx, slides, setParams],
   );
+
+  // ---- Publicación de los ganadores en la web, en vivo ----
+  const [publish, setPublish] = useState<Record<string, PublishState>>({});
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const pending = useRef(new Map<string, number>());
+  const publishNow = useCallback(
+    async (categoryId: string) => {
+      if (!supabase) return;
+      const t = pending.current.get(categoryId);
+      if (t !== undefined) window.clearTimeout(t);
+      pending.current.delete(categoryId);
+      setPublish((s) => ({ ...s, [categoryId]: 'sending' }));
+      const { data, error } = await supabase.rpc('admin_publish_winner', { p_category_id: categoryId, p_publish: true });
+      const ok = !error && data === 'ok';
+      setPublish((s) => ({ ...s, [categoryId]: ok ? 'done' : 'error' }));
+      if (ok) {
+        setPublishError(null);
+        void reload();
+      } else {
+        setPublishError(
+          error
+            ? /admin_publish_winner|PGRST202/.test(`${error.code} ${error.message}`)
+              ? 'Falta ejecutar supabase/09_gala_en_vivo.sql en Supabase.'
+              : error.message
+            : (PUBLISH_ERRORS[data as string] ?? 'No se pudo publicar.'),
+        );
+      }
+    },
+    [reload],
+  );
+  const publishAllPending = useCallback(() => {
+    for (const id of [...pending.current.keys()]) void publishNow(id);
+  }, [publishNow]);
+  const winnerSlide = slide?.type === 'winner' ? slide : null;
+  const toPublish = winnerSlide && !winnerSlide.published && canPublish ? winnerSlide.category.id : null;
+  useEffect(() => {
+    if (!toPublish || pending.current.has(toPublish)) return;
+    const id = toPublish;
+    setPublish((s) => ({ ...s, [id]: 'waiting' }));
+    pending.current.set(id, window.setTimeout(() => void publishNow(id), PUBLISH_DELAY_MS));
+    return () => {
+      const t = pending.current.get(id);
+      if (t === undefined) return;
+      // Al dejar la revelación: hacia adelante se publica ya; hacia atrás (p. ej. se
+      // avanzó sin querer) se cancela y se vuelve a programar al volver a entrar.
+      if (dirRef.current > 0) void publishNow(id);
+      else {
+        window.clearTimeout(t);
+        pending.current.delete(id);
+        setPublish((s) => {
+          const n = { ...s };
+          delete n[id];
+          return n;
+        });
+      }
+    };
+  }, [toPublish, publishNow]);
+
+  // Ganadores definidos que todavía no están en la web (para avisar en la portada y el cierre).
+  const finished = isVotingFinished(settings, categories);
+  const unpublished = useMemo(() => {
+    const active = new Set(categories.filter(hasWinner).map((c) => c.id));
+    return winners.filter((w) => w.nominee_id && !w.revealed && active.has(w.category_id));
+  }, [winners, categories]);
+  const [publishingAll, setPublishingAll] = useState(false);
+  const publishAll = async () => {
+    if (!supabase) return;
+    setPublishingAll(true);
+    const { error } = await supabase.rpc('admin_publish_all_winners', { p_publish: true });
+    setPublishingAll(false);
+    setPublishError(error ? error.message : null);
+    void reload();
+  };
+
+  // ---- "La gala está en vivo" (aviso en la web + ganadores en tiempo real) ----
+  const live = !!settings.live_now;
+  const [liveBusy, setLiveBusy] = useState(false);
+  const setLive = async (on: boolean) => {
+    if (!supabase) return;
+    setLiveBusy(true);
+    const { error } = await supabase.from('event_settings').update({ live_now: on }).eq('id', true);
+    setLiveBusy(false);
+    if (error) setPublishError(/live_now/.test(error.message) ? 'Falta ejecutar supabase/09_gala_en_vivo.sql en Supabase.' : error.message);
+    else void reload();
+  };
 
   // Inicio de cada bloque (portada, ternas, moderadores, cierre): para saltar de terna en terna.
   const starts = useMemo(() => slides.map((s, i) => (isSectionStart(s) ? i : -1)).filter((i) => i >= 0), [slides]);
@@ -122,11 +233,12 @@ export default function Presentation() {
   const prevSection = () => go(currentStart < idx ? currentStart : ([...starts].reverse().find((i) => i < idx) ?? 0));
 
   const exit = useCallback(() => {
+    publishAllPending();
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     const histIdx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (histIdx > 0) navigate(-1);
     else navigate('/admin');
-  }, [navigate]);
+  }, [navigate, publishAllPending]);
 
   // Pantalla completa
   const canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
@@ -351,6 +463,26 @@ export default function Presentation() {
         </div>
       )}
 
+      {/* Estado de la publicación (solo para quien maneja la presentación) */}
+      {canPublish && !loading && (
+        <div
+          className={`absolute inset-x-0 bottom-[5.25rem] z-20 flex justify-center px-3 transition-opacity duration-500 sm:bottom-[6.5rem] ${hudHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        >
+          <PublishStatus
+            slide={slide}
+            state={winnerSlide ? (winnerSlide.published ? 'done' : publish[winnerSlide.category.id]) : undefined}
+            error={publishError}
+            finished={finished}
+            unpublished={unpublished.length}
+            live={live}
+            onPublishNow={winnerSlide ? () => void publishNow(winnerSlide.category.id) : undefined}
+            onPublishAll={() => void publishAll()}
+            publishingAll={publishingAll}
+            onLive={() => void setLive(true)}
+          />
+        </div>
+      )}
+
       {/* Controles */}
       <div
         className={`absolute inset-x-0 bottom-0 z-20 px-3 pb-3 transition-opacity duration-500 sm:px-8 sm:pb-6 ${hudHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
@@ -393,6 +525,20 @@ export default function Presentation() {
             )}
           </div>
 
+          {canPublish && (
+            <button
+              onClick={() => void setLive(!live)}
+              disabled={liveBusy}
+              aria-pressed={live}
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 font-display text-[10px] font-bold uppercase tracking-wider transition disabled:opacity-50 ${
+                live ? 'border-red-500/60 bg-red-500/20 text-red-200' : 'border-white/10 bg-white/5 text-snow/60 hover:bg-white/10'
+              }`}
+              title={live ? 'La web muestra que la gala está en vivo (clic para apagar)' : 'Avisar en la web que la gala está en vivo'}
+            >
+              <Radio className={`h-4 w-4 ${live ? 'animate-pulse text-red-400' : ''}`} />
+              <span className="hidden md:inline">{live ? 'En vivo' : 'Vivo: no'}</span>
+            </button>
+          )}
           <MusicControl open={musicOpen} onOpenChange={setMusicOpen} />
           <button
             onClick={() => setIndexOpen(true)}
@@ -530,4 +676,92 @@ export default function Presentation() {
       </p>
     </div>
   );
+}
+
+/** Línea de estado sobre los controles: si el ganador ya está en la web, avisos de la portada y el cierre. */
+function PublishStatus({
+  slide,
+  state,
+  error,
+  finished,
+  unpublished,
+  live,
+  onPublishNow,
+  onPublishAll,
+  publishingAll,
+  onLive,
+}: {
+  slide: Slide;
+  state: PublishState | undefined;
+  error: string | null;
+  finished: boolean;
+  unpublished: number;
+  live: boolean;
+  onPublishNow?: () => void;
+  onPublishAll: () => void;
+  publishingAll: boolean;
+  onLive: () => void;
+}) {
+  const box = 'flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2 text-xs';
+  const btn = 'font-semibold underline underline-offset-2 hover:no-underline disabled:opacity-50';
+  if (slide.type === 'winner') {
+    if (state === 'error')
+      return (
+        <div className={`${box} border-red-500/40 bg-red-950/90 text-red-200`}>
+          <AlertTriangle className="h-3.5 w-3.5" /> No se pudo publicar en la web{error ? `: ${error}` : '.'}
+          {onPublishNow && (
+            <button className={btn} onClick={onPublishNow}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      );
+    if (state === 'done')
+      return (
+        <div className={`${box} border-gold/30 bg-black/75 text-gold`}>
+          <Check className="h-3.5 w-3.5" /> Publicado en la web
+        </div>
+      );
+    if (state === 'waiting' || state === 'sending')
+      return (
+        <div className={`${box} border-white/10 bg-black/75 text-snow/70`}>
+          <Globe className="h-3.5 w-3.5 text-neon" />
+          {state === 'sending' ? 'Publicando en la web…' : 'Se publica en la web en unos segundos (o al avanzar).'}
+          {state === 'waiting' && onPublishNow && (
+            <button className={btn} onClick={onPublishNow}>
+              Publicar ya
+            </button>
+          )}
+        </div>
+      );
+    return null;
+  }
+  if (slide.type === 'cover') {
+    const notes: string[] = [];
+    if (!finished) notes.push('Las votaciones siguen abiertas: los ganadores de las ternas votadas todavía no están definidos.');
+    if (error) notes.push(error);
+    return (
+      <div className={`${box} ${notes.length ? 'border-amber-400/40 bg-amber-950/90 text-amber-200' : 'border-white/10 bg-black/75 text-snow/65'}`}>
+        {notes.length ? <AlertTriangle className="h-3.5 w-3.5" /> : <Globe className="h-3.5 w-3.5 text-neon" />}
+        {notes.length ? notes.join(' ') : 'Cada ganador se publica en la web cuando lo revelás.'}
+        {!live && (
+          <button className={btn} onClick={onLive}>
+            Avisar en la web que estamos en vivo
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (slide.type === 'end' && unpublished > 0) {
+    return (
+      <div className={`${box} border-amber-400/40 bg-amber-950/90 text-amber-200`}>
+        <AlertTriangle className="h-3.5 w-3.5" />
+        {unpublished === 1 ? 'Quedó 1 ganador sin publicar en la web.' : `Quedaron ${unpublished} ganadores sin publicar en la web.`}
+        <button className={btn} onClick={onPublishAll} disabled={publishingAll}>
+          {publishingAll ? 'Publicando…' : 'Publicar todos'}
+        </button>
+      </div>
+    );
+  }
+  return null;
 }

@@ -4,6 +4,8 @@ import { AlertTriangle, Database, RotateCcw } from 'lucide-react';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import IntroSplash from '../fx/IntroSplash';
+import InAppBanner from './InAppBanner';
+import LiveBanner from './LiveBanner';
 import { useData } from '../../context/DataContext';
 import { startSmoothScroll, stopSmoothScroll } from '../../lib/smoothScroll';
 
@@ -28,6 +30,7 @@ export default function PublicLayout() {
     <div className="relative min-h-dvh">
       <IntroSplash name={settings.event_name} />
       <Navbar />
+      <InAppBanner />
       {error && (
         <div className="fixed inset-x-0 top-16 z-40 flex justify-center px-4 lg:top-[72px]">
           <div className="mt-3 flex items-center gap-3 rounded-xl border border-red-500/40 bg-red-950 px-4 py-3 text-sm text-red-200 shadow-lg">
@@ -43,6 +46,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
+      <LiveBanner />
       {previewMode && <PreviewBanner />}
       {previewMode && <div className="h-14" />}
     </div>

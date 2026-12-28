@@ -4,7 +4,8 @@ import type { Category, Nominee, Winner } from './types';
 /**
  * Diapositivas del modo presentación, en orden:
  * portada → por cada terna: la terna, sus nominados de a uno, todos los nominados juntos,
- * el podio si lo hay (3° y 2° puesto) y, si ya se publicó, la revelación del ganador.
+ * el podio si lo hay (3° y 2° puesto) y, si ya está definido, la revelación del ganador
+ * (la presentación lo publica en la web cuando lo revela).
  * Los datos de la comunidad con un solo nominado no se muestran antes: van directo a la revelación.
  * → agradecimiento a los moderadores → cierre.
  *
@@ -29,6 +30,8 @@ export type Slide =
       third: Nominee | null;
       /** Terna de un solo nominado: no se muestra antes, se revela directo. */
       mystery: boolean;
+      /** ¿Ya está publicado en la web? */
+      published: boolean;
     }
   | { type: 'mods'; key: string; category: Category; mods: Nominee[] }
   | { type: 'end'; key: string };
@@ -49,8 +52,9 @@ export function buildSlides(
   nomineeById: Map<string, Nominee>,
 ): { slides: Slide[]; totalTernas: number } {
   const ternas = categories.filter((c) => c.kind !== 'mods');
-  // El servidor solo envía los ganadores publicados; igual se vuelve a chequear.
-  const winnerOf = new Map(winners.filter((w) => w.revealed && w.nominee_id).map((w) => [w.category_id, w]));
+  // Ganadores definidos (publicados o no): al admin el servidor le envía todos;
+  // al público, solo los publicados.
+  const winnerOf = new Map(winners.filter((w) => w.nominee_id).map((w) => [w.category_id, w]));
   const slides: Slide[] = [{ type: 'cover', key: 'inicio' }];
 
   ternas.forEach((category, i) => {
@@ -84,7 +88,7 @@ export function buildSlides(
     if (third) slides.push({ type: 'podium', key: `${category.slug}/tercero`, stage: podiumStage, category, number, step: 3, second, third });
     if (second) slides.push({ type: 'podium', key: `${category.slug}/segundo`, stage: podiumStage, category, number, step: 2, second, third });
     if (winner) {
-      slides.push({ type: 'winner', key: `${category.slug}/ganador`, stage, category, number, nominee: winner, nominees: list, second, third, mystery });
+      slides.push({ type: 'winner', key: `${category.slug}/ganador`, stage, category, number, nominee: winner, nominees: list, second, third, mystery, published: !!w?.revealed });
     }
   });
 

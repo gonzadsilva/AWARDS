@@ -47,6 +47,10 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 
 > **Descripciones ocultas y tweets:** si tu base ya existía, **primero publicá la versión nueva del sitio** (commit + push) y **después** ejecutá [`supabase/08_detalles_y_tweets.sql`](supabase/08_detalles_y_tweets.sql) (la versión vieja del sitio deja de cargar los nominados con este cambio). La descripción, la estadística y el tweet de cada nominado quedan ocultos —también en la API— hasta que se publica el ganador de su terna. También agrega el campo **Tweet** a los nominados (por ejemplo, para El twittero del año). Se puede ejecutar más de una vez.
 
+> **Ganadores publicados en vivo desde la presentación:** si tu base ya existía, **primero publicá la versión nueva del sitio** y **después** ejecutá [`supabase/09_gala_en_vivo.sql`](supabase/09_gala_en_vivo.sql) (después de la 08). Desde ahí **ningún ganador se publica solo** al cerrar las votaciones: cada uno aparece en la web cuando lo revelás en el modo presentación (o con **Publicar** en Panel → Ganadores). La primera vez oculta los ganadores que ya estuvieran publicados, para revelarlos en la gala. También agrega el interruptor **Gala en vivo**. Se puede ejecutar más de una vez (las siguientes veces no oculta nada). Si en el futuro volvés a ejecutar la 06 o la 07, ejecutá la 09 de nuevo después.
+
+> **Anti-bots en la votación:** [`supabase/10_antibots.sql`](supabase/10_antibots.sql) (después de la 09). Ver la sección [Protección anti-bots](#protección-anti-bots-cloudflare-turnstile). Se puede ejecutar más de una vez.
+
 > **¿Ya tenías la base creada con la versión anterior (12 categorías)?** Ejecutá [`supabase/05_nuevas_ternas.sql`](supabase/05_nuevas_ternas.sql). Renombra las 12 categorías anteriores a las nuevas **conservando nominados, votos y ganadores**, crea las que faltan, carga los nominados de Streamer del año y actualiza `cast_vote`. Se puede ejecutar más de una vez.
 
 ### Estructura de premios
@@ -58,7 +62,7 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 | **Menciones especiales** | Chatter más gracioso, Bardero del año, Streamer del año | Sí: 3–5 personas nominadas |
 | **Moderadores** | Mención especial a los mods | No: agradecimiento en bloque, sin ganador |
 
-**Modo presentación (`/admin/presentacion`, solo admin):** pantalla completa para la gala o el stream. Muestra cada terna en grande, después sus nominados de a uno y luego todos juntos. Si un dato de la comunidad tiene podio, revela primero el 3° puesto y después el 2°. Si tiene un solo nominado (por ejemplo Suscriptor del año), no se muestra antes: va directo a la revelación. Si los ganadores ya se publicaron, al tocar **Revelar ganador** una luz recorre a los nominados, frena en el ganador y arranca la animación del trofeo (el ganador sale del servidor: en la presentación no se elige nada). Cierra con el agradecimiento a los mods. Se maneja con las flechas, Espacio o un presentador (clicker), con los botones de abajo o deslizando en el celular. ↓/↑ saltan de terna, **F** pone pantalla completa, **I** abre el índice. Los controles se esconden solos si no movés el mouse. Nunca muestra votos. Se abre solo desde el panel (**Modo presentación**) y pide el mismo login de admin: el público no tiene acceso.
+**Modo presentación (`/admin/presentacion`, solo admin):** pantalla completa para la gala o el stream. Muestra cada terna en grande, después sus nominados de a uno y luego todos juntos. Si un dato de la comunidad tiene podio, revela primero el 3° puesto y después el 2°. Si tiene un solo nominado (por ejemplo Suscriptor del año), no se muestra antes: va directo a la revelación. Cuando el ganador ya está definido (votaciones cerradas), al tocar **Revelar ganador** una luz recorre a los nominados, frena en el ganador y arranca la animación del trofeo, con redoble e impacto de sonido (el ganador sale del servidor: en la presentación no se elige nada). **Ese ganador se publica en la web unos 10 segundos después** (o al avanzar), para que el stream, que llega con demora, lo muestre primero; abajo se ve si ya está publicado. Si retrocedés antes, no se publica. En el cierre avisa si quedó algún ganador sin publicar. El botón **En vivo** de la barra hace que la web muestre el aviso de la gala con el link al stream (el primero cargado entre Kick, Twitch y YouTube en Configuración → Redes) y que los visitantes vean aparecer los ganadores sin recargar. En el botón de música se pueden apagar los efectos de sonido. Cierra con el agradecimiento a los mods. Se maneja con las flechas, Espacio o un presentador (clicker), con los botones de abajo o deslizando en el celular. ↓/↑ saltan de terna, **F** pone pantalla completa, **I** abre el índice. Los controles se esconden solos si no movés el mouse. Nunca muestra votos. Se abre solo desde el panel (**Modo presentación**) y pide el mismo login de admin: el público no tiene acceso.
 
 ### 2.3 Crear tu usuario de administrador
 1. **Authentication → Users → Add user → Create new user**: tu email y una contraseña fuerte. Marcá **Auto Confirm User**.
@@ -110,7 +114,7 @@ Todo se gestiona desde **`/admin`**:
 | **Nominados** | Agregar o editar participantes: categoría, nombre, avatar (subir o URL), descripción, estadística y video. Reordenar, duplicar en otra categoría, eliminar. |
 | **Videos** | Vista de todos los clips. **Cargar video** acepta MP4 (subida de hasta 50 MB o URL), YouTube o Twitch Clip. El tipo se detecta al pegar el link y se muestra una vista previa. La miniatura es opcional: en YouTube se toma sola. |
 | **Gestión de votaciones** | Ternas de contenido y menciones especiales. Total del evento, votos y % por nominado, ranking y gráficos por categoría, abrir o cerrar cada categoría, **cerrar todas**, reiniciar votos (por categoría o todos, escribiendo REINICIAR para confirmar), exportar a CSV. |
-| **Ganadores** | **Ternas votadas (clips y menciones):** el ganador lo calcula el servidor solo, con los votos, al cerrarse la votación de cada terna; si hay empate (o nadie votó) elegís vos, solo entre los empatados. **Datos de la comunidad:** elegís el ganador con el dato. Los moderadores no tienen ganador. **Publicación automática:** cuando terminan las votaciones (interruptor general cerrado o todas las ternas cerradas) todos los ganadores se hacen públicos y la home los revela con una ceremonia, premio por premio; si reabrís las votaciones, se vuelven a ocultar. **Ensayar** reproduce la animación sin publicar nada. |
+| **Ganadores** | **Ternas votadas (clips y menciones):** el ganador lo calcula el servidor solo, con los votos, al cerrarse la votación de cada terna; si hay empate (o nadie votó) elegís vos, solo entre los empatados. **Datos de la comunidad:** elegís el ganador con el dato. Los moderadores no tienen ganador. **Publicación en la gala:** nada se publica solo. Cada ganador aparece en la web cuando lo revelás en el modo presentación; desde acá podés **Publicar** u **Ocultar** uno a mano, o **Publicar todos** si la presentación se cortó. Si reabrís las votaciones, se vuelven a ocultar. El interruptor **Gala en vivo** muestra en la web el aviso de la transmisión. **Ensayar** reproduce la animación sin publicar nada. |
 | **Configuración** | Fecha y hora del evento (contador), nombre, año, subtítulo, textos de portada, "Sobre el evento" y footer, datos y foto del organizador, redes sociales, interruptor general de votación y **Eliminar datos de demostración**. |
 
 **Agregar un clip nuevo:** Videos → **Nuevo clip** (o **Cargar video** en uno existente) → pegá el link de YouTube o Twitch, o subí el MP4 → Guardar.
@@ -130,7 +134,21 @@ Todo se gestiona desde **`/admin`**:
 - **Ganadores ocultos hasta revelarlos:** la tabla `winners` solo es visible para el público cuando `revealed = true`. Antes, ni siquiera inspeccionando la red se puede saber quién ganó.
 - **Panel protegido:** Supabase Auth (email y contraseña) más la verificación del rol en el servidor. No hay contraseñas en el código. El código del panel se descarga solo al entrar a `/admin`.
 
-**Limitación honesta:** como la votación es anónima, **no se puede garantizar al 100%** que cada voto corresponda a una persona distinta. Alguien decidido puede votar más de una vez cambiando de navegador o de red. El sistema lo dificulta de manera razonable sin recopilar datos personales. Como capa extra opcional se puede agregar un captcha invisible (Cloudflare Turnstile) mediante una Edge Function.
+- **Cabeceras de seguridad** (`netlify.toml`): política de contenido (CSP) que solo permite código del sitio y de los servicios que usa (Supabase, Cloudflare Turnstile) y solo reproductores de YouTube, Twitch y X; HTTPS obligatorio (HSTS); la página no se puede meter dentro de otra web. Si agregás un servicio nuevo, sumalo en `Content-Security-Policy`.
+
+**Limitación honesta:** como la votación es anónima, **no se puede garantizar al 100%** que cada voto corresponda a una persona distinta. Alguien decidido puede votar más de una vez cambiando de navegador o de red. El sistema lo dificulta de manera razonable sin recopilar datos personales, y con la protección anti-bots activada se frena además a quien intente votar en masa con programas.
+
+### Protección anti-bots (Cloudflare Turnstile)
+
+Comprueba que quien vota es una persona y no un programa, casi siempre sin mostrar nada (a veces aparece un recuadro para tocar). No pide datos personales: la función de Netlify recibe el desafío y solo el **hash** del identificador anónimo, y devuelve un pase firmado que vale 2 horas para ese navegador.
+
+1. En [Cloudflare](https://dash.cloudflare.com) (cuenta gratis) → **Turnstile** → **Add widget**: dominio `lukaquuawards.netlify.app`, modo **Managed**. Copiá la **Site Key** (pública) y la **Secret Key** (privada).
+2. Con el sitio nuevo ya publicado y la 09 ejecutada, ejecutá `supabase/10_antibots.sql`. Al final muestra un valor: es `VOTE_PASS_SECRET`.
+3. En Netlify → **Site configuration → Environment variables** creá `TURNSTILE_SECRET_KEY` (la Secret Key) y `VOTE_PASS_SECRET` (el valor del paso 2). **Nunca** las pongas en `netlify.toml` ni en el código.
+4. En `netlify.toml` pegá la Site Key en `VITE_TURNSTILE_SITE_KEY` y hacé commit + push.
+5. Panel → **Gestión de votaciones → Protección anti-bots** → **Probar configuración**. Si sale bien, activá **Exigir verificación para votar**.
+
+Mientras no la actives, un fallo de la verificación no bloquea ningún voto. Si algo anda mal durante el evento, la desactivás desde el mismo lugar.
 
 ---
 
@@ -145,6 +163,11 @@ supabase/
   06_ganadores_automaticos.sql Ganadores por votos, desempate y publicación automática
   07_top3.sql                 2° y 3° puesto (podio) para los datos de la comunidad
   08_detalles_y_tweets.sql    Descripción/estadística ocultas hasta el anuncio + tweets
+  09_gala_en_vivo.sql         Ganadores publicados desde la presentación + "gala en vivo"
+  10_antibots.sql             Verificación anti-bots (Turnstile) en cast_vote
+netlify/functions/
+  vote-pass.mjs        Verifica Turnstile y firma el pase anti-bots
+public/og.jpg          Imagen que aparece al compartir el link
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
   context/             Datos públicos y votos del visitante
@@ -164,7 +187,12 @@ src/
 - Paleta del canal: `#101110` fondo, `#2A783A` / `#519A5E` verdes, `#FFFFFF` y `#878787` textos. Está definida en `tailwind.config.js`.
 
 - Intro animada corta (una vez por día, se puede saltear) y trofeo central con iluminación.
-- Contador regresivo configurable ("MUY PRONTO" si no hay fecha; "¡La ceremonia ya comenzó!" al llegar la hora).
+- Contador regresivo configurable ("MUY PRONTO" si no hay fecha; "¡La ceremonia ya comenzó!" al llegar la hora), con **Agendar la gala** (Google Calendar o archivo .ics para iPhone/Outlook, con aviso 30 min antes). Con la gala en vivo muestra el link al stream.
+- **Gala en vivo:** aviso flotante con el link al stream y ganadores que aparecen solos (la web consulta cada ~12 s solo mientras está en vivo).
+- **Tarjetas para compartir** (formato historia): "Ya voté" (sin decir a quién) y una por cada ganador publicado. En el celular abren el menú de compartir; en la compu se descargan; también "Publicar en X".
+- **Vista previa al compartir el link** (WhatsApp, Discord, X…): `public/og.jpg`. Si cambia el diseño, reemplazá ese archivo (1200×630).
+- **Navegadores de las apps** (Instagram, TikTok, Facebook…): aviso discreto para abrir la web en el navegador (en Android, con un botón).
+- **Pantalla de error amigable:** si algo falla, en vez de una pantalla en blanco aparece un botón para recargar; si se publicó una versión nueva mientras la página estaba abierta, se recarga sola.
 - Sonidos de ceremonia **desactivados por defecto** (botón de parlante en la barra superior).
 - Respeta "reducir movimiento" del sistema operativo. Las partículas se pausan fuera de pantalla.
 - Reproductores con carga diferida: los iframes de YouTube o Twitch se crean recién al tocar play (YouTube en modo `nocookie`).

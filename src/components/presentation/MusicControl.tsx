@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { Music, Pause, Play, RefreshCw, Trash2, Upload, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Drum, Music, Pause, Play, RefreshCw, Trash2, Upload, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { chooseSong, removeSong, setVolume, toggleMusic, useMusic } from '../../lib/presentationMusic';
+import { hit, setSfxEnabled, useSfxEnabled } from '../../lib/presentationSfx';
 
 /** Botón de música de la barra de la presentación, con su panel (canción, play/pausa, volumen). */
 export default function MusicControl({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const m = useMusic();
+  const sfx = useSfxEnabled();
   const fileRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -109,7 +111,24 @@ export default function MusicControl({ open, onOpenChange }: { open: boolean; on
 
           {m.error && <p className="mt-2 text-xs text-red-300">{m.error}</p>}
 
-          <p className="mt-3 border-t border-white/5 pt-3 text-[11px] leading-relaxed text-snow/45">
+          <label className="mt-4 flex cursor-pointer items-center gap-3 border-t border-white/5 pt-3">
+            <Drum className="h-4 w-4 shrink-0 text-neon" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-snow">Efectos de sonido</span>
+              <span className="block text-[11px] text-snow/40">Redoble en el suspenso e impacto al revelar</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={sfx}
+              onChange={(e) => {
+                setSfxEnabled(e.target.checked);
+                if (e.target.checked) hit(0.5);
+              }}
+              className="h-5 w-5 accent-[#519A5E]"
+            />
+          </label>
+
+          <p className="mt-3 text-[11px] leading-relaxed text-snow/45">
             La canción queda guardada solo en este navegador: no se sube al sitio. Si transmitís en vivo, la música con
             derechos de autor puede generar silenciamientos o reclamos en la plataforma.
           </p>

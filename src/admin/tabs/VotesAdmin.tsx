@@ -6,6 +6,7 @@ import { isVotableCategory, VOTABLE_KINDS } from '../../lib/categoryKinds';
 import type { Category } from '../../lib/types';
 import { useAdmin } from '../AdminData';
 import VoteBars from '../VoteBars';
+import VoteProtectionCard from '../VoteProtectionCard';
 import { PageTitle, PanelCard, Toggle, errMsg, useConfirm, useToast } from '../ui';
 
 export default function VotesAdmin() {
@@ -30,7 +31,7 @@ export default function VotesAdmin() {
         title: 'Cerrar todas las votaciones',
         danger: true,
         confirmLabel: 'Cerrar votaciones',
-        message: 'Nadie podrá votar en ninguna categoría hasta que vuelvas a abrirlas. El sitio mostrará "LAS VOTACIONES HAN FINALIZADO". Los ganadores de las ternas votadas se calculan con los votos y TODOS los ganadores se publican automáticamente en la home, con la ceremonia de revelación.',
+        message: 'Nadie podrá votar en ninguna categoría hasta que vuelvas a abrirlas. El sitio mostrará "LAS VOTACIONES HAN FINALIZADO". Los ganadores de las ternas votadas se calculan con los votos. No se publican solos: aparecen en la web cuando los revelás en el modo presentación.',
       });
       if (!ok) return;
     }
@@ -42,13 +43,13 @@ export default function VotesAdmin() {
     await reload();
   };
 
-  // ¿Este cierre termina las votaciones? (entonces se publican los ganadores)
+  // ¿Este cierre termina las votaciones? (entonces se calculan los ganadores)
   const confirmFinish = async () =>
     confirm({
       title: 'Terminar las votaciones',
       danger: true,
-      confirmLabel: 'Cerrar y publicar',
-      message: `Con este cierre no queda ninguna terna abierta. Los ganadores de las ternas votadas se calculan con los votos y TODOS los ganadores se publican automáticamente en la home, con la ceremonia de revelación.`,
+      confirmLabel: 'Cerrar votaciones',
+      message: `Con este cierre no queda ninguna terna abierta. Los ganadores de las ternas votadas se calculan con los votos. No se publican solos: aparecen en la web cuando los revelás en el modo presentación.`,
     });
 
   const setAllCategories = async (open: boolean) => {
@@ -178,6 +179,8 @@ export default function VotesAdmin() {
         </PanelCard>
       </div>
 
+      <VoteProtectionCard />
+
       <div className="mt-6 grid gap-4 xl:grid-cols-2">
         {categories.map((c) => {
           const total = votesByCategory.get(c.id) ?? 0;
@@ -220,7 +223,7 @@ export default function VotesAdmin() {
       <p className="mt-8 flex items-start gap-2 text-xs text-snow/40">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-neon/70" />
         Cada voto se guarda con un identificador anónimo cifrado (hash). No se almacenan IPs, nombres ni datos personales asociados a los
-        votos. Ganar la votación no define automáticamente al ganador oficial: lo elegís vos en "Ganadores".
+        votos. En cada terna gana el más votado (los empates los resolvés vos en "Ganadores") y aparece en la web cuando lo revelás en la presentación.
       </p>
     </>
   );

@@ -12,7 +12,10 @@ interface DataState {
   settings: EventSettings;
   categories: Category[];
   nominees: Nominee[];
-  /** Solo los ganadores ya revelados (el servidor no envía los demás). */
+  /**
+   * Ganadores publicados (el servidor no envía los demás). En el modo presentación
+   * (admin, con includeUnpublished) llegan también los definidos sin publicar.
+   */
   winners: Winner[];
   nomineesByCategory: Map<string, Nominee[]>;
   nomineeById: Map<string, Nominee>;
@@ -21,7 +24,10 @@ interface DataState {
 
 const DataContext = createContext<DataState | null>(null);
 
-export function DataProvider({ children }: { children: ReactNode }) {
+/** Cada cuánto se buscan ganadores nuevos mientras la gala está en vivo. */
+const LIVE_POLL_MS = 12_000;
+
+export function DataProvider({ children, includeUnpublished = false }: { children: ReactNode; includeUnpublished?: boolean }) {
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<EventSettings>(DEFAULT_SETTINGS);
@@ -38,12 +44,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       supabase!.from('event_settings').select('*').maybeSingle(),
       supabase!.from('categories').select('*').eq('is_active', true).order('sort_order').order('name'),
       fetchNominees(supabase!).then((data) => ({ data, error: null })),
-      supabase!.from('winners').select('*').eq('revealed', true),
+      includeUnpublished ? supabase!.from('winners').select('*') : supabase!.from('winners').select('*').eq('revealed', true),
     ]);
     const firstError = s.error || c.error || n.error || w.error;
     if (firstError) throw firstError;
     return { s, c, n, w };
-  }, []);
+  }, [includeUnpublished]);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -108,6 +114,40 @@ export function DataProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
     };
   }, [load]);
+
+  // Gala en vivo: se consulta solo la tabla de ganadores (liviano) cada pocos segundos
+  // y, si aparece uno nuevo, se recarga todo (así llegan también sus estadísticas).
+  const winnersSig = useMemo(
+    () => winners.filter((w) => w.revealed).map((w) => `${w.category_id}:${w.revealed_at}`).sort().join('|'),
+    [winners],
+  );
+  const sigRef = useRef(winnersSig);
+  sigRef.current = winnersSig;
+  const live = !!settings.live_now;
+  useEffect(() => {
+    if (!supabase || !live || includeUnpublished) return;
+    let stop = false;
+    let t = 0;
+    const tick = async () => {
+      if (document.visibilityState === 'visible') {
+        const { data, error } = await supabase!.from('winners').select('category_id, revealed_at').eq('revealed', true);
+        if (!stop && !error && data) {
+          const sig = (data as Array<{ category_id: string; revealed_at: string | null }>)
+            .map((w) => `${w.category_id}:${w.revealed_at}`)
+            .sort()
+            .join('|');
+          if (sig !== sigRef.current) await load();
+        }
+      }
+      // Un poco de azar para que no consulten todos los visitantes en el mismo segundo.
+      if (!stop) t = window.setTimeout(tick, LIVE_POLL_MS + Math.random() * 4000);
+    };
+    t = window.setTimeout(tick, LIVE_POLL_MS * Math.random());
+    return () => {
+      stop = true;
+      window.clearTimeout(t);
+    };
+  }, [live, includeUnpublished, load]);
 
   const value = useMemo<DataState>(() => {
     const activeIds = new Set(categories.map((c) => c.id));

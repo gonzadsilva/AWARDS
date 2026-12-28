@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Clock, Crown, Eye, EyeOff, Play, Scale, Undo2, Users, Vote, X } from 'lucide-react';
+import { Check, Clock, Crown, Eye, EyeOff, Play, Radio, Scale, Undo2, Users, Vote, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { hasWinner, isVotableCategory, isVotingFinished } from '../../lib/categoryKinds';
 import { CategoryIcon } from '../../lib/icons';
@@ -26,7 +26,7 @@ function PublishChip({ winner, finished }: { winner: Winner | undefined; finishe
     );
   return (
     <span className="chip border-white/10 bg-white/[0.03] !text-[9px] text-snow/50">
-      <EyeOff className="h-3 w-3" /> {finished ? 'Sin publicar' : 'Se publica al terminar las votaciones'}
+      <EyeOff className="h-3 w-3" /> {finished ? 'Sin publicar · se publica al revelarlo' : 'Se publica en la gala'}
     </span>
   );
 }
@@ -76,14 +76,6 @@ export default function WinnersAdmin() {
           : 'Este premio ya es público. Al quitar el ganador, dejará de mostrarse en el sitio.',
       });
       if (!ok) return;
-    } else if (finished && next.nominee_id && changed.includes('nominee_id')) {
-      const winnerName = nominees.find((n) => n.id === next.nominee_id)?.name ?? 'El ganador';
-      const ok = await confirm({
-        title: 'Publicar ganador',
-        confirmLabel: 'Elegir y publicar',
-        message: `Las votaciones ya terminaron: ${winnerName} se publicará en el sitio apenas lo elijas.`,
-      });
-      if (!ok) return;
     }
     // Solo se envían los puestos que cambiaron.
     const payload: Record<string, string | null> = { category_id: c.id };
@@ -122,14 +114,6 @@ export default function WinnersAdmin() {
   // ---- Ternas votadas: solo desempate ----
   const breakTie = async (c: Category, n: Nominee | null) => {
     if (!supabase) return;
-    if (n && finished) {
-      const ok = await confirm({
-        title: 'Desempatar y publicar',
-        confirmLabel: 'Elegir y publicar',
-        message: `Las votaciones ya terminaron: ${n.name} se publicará como ganador de «${c.name}» apenas lo elijas.`,
-      });
-      if (!ok) return;
-    }
     setSaving(c.id);
     const { data, error } = await supabase.rpc('admin_break_tie', { p_category_id: c.id, p_nominee_id: n?.id ?? null });
     setSaving(null);
@@ -139,6 +123,63 @@ export default function WinnersAdmin() {
     await reload();
   };
 
+  // ---- Publicación en la web (normalmente la hace la presentación al revelar) ----
+  const publishOne = async (c: Category, on: boolean) => {
+    if (!supabase) return;
+    if (on) {
+      const ok = await confirm({
+        title: 'Publicar ahora',
+        confirmLabel: 'Publicar',
+        message: `El ganador de «${c.name}» aparece en la web ya mismo. Normalmente se publica solo cuando lo revelás en la presentación.`,
+      });
+      if (!ok) return;
+    }
+    setSaving(c.id);
+    const { data, error } = await supabase.rpc('admin_publish_winner', { p_category_id: c.id, p_publish: on });
+    setSaving(null);
+    if (error) return toast('error', /admin_publish_winner|PGRST202/.test(`${error.code} ${error.message}`) ? 'Falta ejecutar supabase/09_gala_en_vivo.sql en Supabase.' : errMsg(error));
+    if (data !== 'ok') return toast('error', data === 'not_ready' ? 'Primero tienen que terminar las votaciones y estar definido el ganador.' : 'No se pudo publicar.');
+    toast('ok', on ? 'Publicado en la web.' : 'Ocultado de la web.');
+    await reload();
+  };
+  const publishAll = async (on: boolean) => {
+    if (!supabase) return;
+    const ok = await confirm({
+      title: on ? 'Publicar todos los ganadores' : 'Ocultar todos los ganadores',
+      danger: !on,
+      confirmLabel: on ? 'Publicar todos' : 'Ocultar todos',
+      message: on
+        ? 'Todos los ganadores definidos aparecen en la web ya mismo (útil si la presentación se cortó). Los que falten se publican cuando estén definidos y los publiques.'
+        : 'Ningún ganador se verá en la web hasta que los vuelvas a publicar.',
+    });
+    if (!ok) return;
+    const { data, error } = await supabase.rpc('admin_publish_all_winners', { p_publish: on });
+    if (error) return toast('error', errMsg(error));
+    toast('ok', on ? `Publicados: ${data}` : 'Ganadores ocultados.');
+    await reload();
+  };
+  const live = !!settings.live_now;
+  const setLive = async (on: boolean) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('event_settings').update({ live_now: on }).eq('id', true);
+    if (error) return toast('error', /live_now/.test(error.message) ? 'Falta ejecutar supabase/09_gala_en_vivo.sql en Supabase.' : errMsg(error));
+    toast('ok', on ? 'La web muestra que la gala está en vivo.' : 'Aviso de gala en vivo apagado.');
+    await reload();
+  };
+  const publishedCount = winners.filter((w) => w.revealed).length;
+  const definedCount = winners.filter((w) => w.nominee_id && categories.some((c) => c.id === w.category_id)).length;
+  const publishButton = (c: Category, w: Winner | undefined) =>
+    finished && w?.nominee_id ? (
+      <button
+        className="btn-subtle !px-3 !py-1.5 !text-[10px]"
+        disabled={saving === c.id}
+        onClick={() => void publishOne(c, !w.revealed)}
+        title={w.revealed ? 'Sacarlo de la web' : 'Publicarlo en la web ya mismo'}
+      >
+        {w.revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {w.revealed ? 'Ocultar' : 'Publicar'}
+      </button>
+    ) : null;
+
   const pendingTies = voted.filter((c) => isClosed(c) && leadersOf(c).length > 1 && !winnerOf(c)?.nominee_id).length;
   const pendingCommunity = community.filter((c) => !winnerOf(c)?.nominee_id).length;
 
@@ -146,7 +187,7 @@ export default function WinnersAdmin() {
     <>
       <PageTitle
         title="Ganadores"
-        subtitle="Las ternas votadas (clips y menciones especiales) se deciden solas con los votos: gana el más votado. Vos elegís solo los ganadores de los datos de la comunidad y desempatás si hace falta. Cuando terminan las votaciones, todos los ganadores se publican automáticamente y la home los revela con una ceremonia, terna por terna."
+        subtitle="Las ternas votadas (clips y menciones especiales) se deciden solas con los votos: gana el más votado. Vos elegís solo los ganadores de los datos de la comunidad y desempatás si hace falta. Nada se publica solo: cada ganador aparece en la web cuando lo revelás en el modo presentación, en plena gala."
       />
 
       <PanelCard className={`mb-6 ${finished ? 'border-gold/40' : ''}`}>
@@ -157,12 +198,12 @@ export default function WinnersAdmin() {
             </span>
             <div>
               <p className="font-display text-sm font-bold uppercase tracking-wide">
-                {finished ? 'Votaciones terminadas: ganadores publicados' : 'Votaciones en curso'}
+                {finished ? `Votaciones terminadas · ${publishedCount} de ${definedCount} publicados en la web` : 'Votaciones en curso'}
               </p>
               <p className="mt-1 text-sm text-snow/55">
                 {finished
-                  ? 'La sección Ganadores ya está en la home con la ceremonia de revelación. Si reabrís las votaciones, se vuelven a ocultar.'
-                  : 'Cuando cierres las votaciones (todas las ternas o el interruptor general), se calculan los ganadores y se publican solos.'}
+                  ? 'Los ganadores ya están definidos, pero la web no los muestra hasta que los revelás en la presentación (o los publicás acá). Si reabrís las votaciones, se vuelven a ocultar.'
+                  : 'Cuando cierres las votaciones (todas las ternas o el interruptor general), se calculan los ganadores. No se publican solos: aparecen en la web cuando los revelás en la gala.'}
               </p>
               {(pendingTies > 0 || pendingCommunity > 0) && (
                 <ul className="mt-2 space-y-0.5 text-xs text-amber-300">
@@ -174,11 +215,31 @@ export default function WinnersAdmin() {
               )}
             </div>
           </div>
-          {!finished && (
-            <Link to="/admin/votaciones" className="btn-subtle shrink-0">
-              <Vote className="h-4 w-4" /> Gestión de votaciones
-            </Link>
-          )}
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button
+              onClick={() => void setLive(!live)}
+              aria-pressed={live}
+              className={`btn-subtle ${live ? '!border-red-500/60 !bg-red-500/15 !text-red-200' : ''}`}
+              title="Muestra en la web el aviso de que la gala está en vivo, con el link al stream"
+            >
+              <Radio className={`h-4 w-4 ${live ? 'animate-pulse text-red-400' : ''}`} /> {live ? 'Gala en vivo: SÍ' : 'Gala en vivo: no'}
+            </button>
+            {finished ? (
+              definedCount > publishedCount ? (
+                <button onClick={() => void publishAll(true)} className="btn-subtle">
+                  <Eye className="h-4 w-4" /> Publicar todos
+                </button>
+              ) : publishedCount > 0 ? (
+                <button onClick={() => void publishAll(false)} className="btn-subtle">
+                  <EyeOff className="h-4 w-4" /> Ocultar todos
+                </button>
+              ) : null
+            ) : (
+              <Link to="/admin/votaciones" className="btn-subtle">
+                <Vote className="h-4 w-4" /> Gestión de votaciones
+              </Link>
+            )}
+          </div>
         </div>
       </PanelCard>
 
@@ -207,7 +268,7 @@ export default function WinnersAdmin() {
                   }
                   actions={<PublishChip winner={w} finished={finished} />}
                 >
-                  <WinnerBar winner={winner} onPreview={winner ? () => setPreview({ category: c, nominee: winner }) : undefined} emptyText="Sin ganador elegido" />
+                  <WinnerBar winner={winner} onPreview={winner ? () => setPreview({ category: c, nominee: winner }) : undefined} emptyText="Sin ganador elegido" extra={publishButton(c, w)} />
                   {(second || third) && (
                     <p className="-mt-1 mb-3 text-xs text-snow/55">
                       Podio: {second && <><span className="text-neon">2°</span> {second.name}</>}
@@ -332,6 +393,7 @@ export default function WinnersAdmin() {
                       note={winner && tie ? 'por desempate' : winner ? 'por votos' : undefined}
                       onPreview={winner ? () => setPreview({ category: c, nominee: winner }) : undefined}
                       emptyText="Calculando…"
+                      extra={publishButton(c, w)}
                     />
                   )}
 
@@ -394,12 +456,25 @@ export default function WinnersAdmin() {
         nominee={preview?.nominee ?? null}
         eventName={settings.event_name}
         year={settings.event_year}
+        shareable={false}
       />
     </>
   );
 }
 
-function WinnerBar({ winner, note, onPreview, emptyText }: { winner: Nominee | null; note?: string; onPreview?: () => void; emptyText: string }) {
+function WinnerBar({
+  winner,
+  note,
+  onPreview,
+  emptyText,
+  extra,
+}: {
+  winner: Nominee | null;
+  note?: string;
+  onPreview?: () => void;
+  emptyText: string;
+  extra?: React.ReactNode;
+}) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.03] p-3">
       <div className="flex items-center gap-2 text-sm">
@@ -413,11 +488,14 @@ function WinnerBar({ winner, note, onPreview, emptyText }: { winner: Nominee | n
           <span className="text-snow/50">{emptyText}</span>
         )}
       </div>
-      {onPreview && (
-        <button className="btn-subtle !px-3 !py-1.5 !text-[10px]" onClick={onPreview} title="Ensayar la animación (no publica nada)">
-          <Play className="h-3.5 w-3.5" /> Ensayar
-        </button>
-      )}
+      <div className="flex gap-2">
+        {extra}
+        {onPreview && (
+          <button className="btn-subtle !px-3 !py-1.5 !text-[10px]" onClick={onPreview} title="Ensayar la animación (no publica nada)">
+            <Play className="h-3.5 w-3.5" /> Ensayar
+          </button>
+        )}
+      </div>
     </div>
   );
 }

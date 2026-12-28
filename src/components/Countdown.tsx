@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, Radio } from 'lucide-react';
+import { CalendarClock, ExternalLink, Radio, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import AddToCalendar from './AddToCalendar';
 
 function diff(target: number) {
   const ms = Math.max(0, target - Date.now());
@@ -38,7 +40,39 @@ function Unit({ value, label }: { value: number; label: string }) {
   );
 }
 
-export default function Countdown({ date }: { date: string | null }) {
+function LiveNow({ stream }: { stream: { url: string; label: string } | null }) {
+  return (
+    <div className="inline-flex flex-col items-center gap-3">
+      <span className="chip border-red-500/50 bg-red-500/15 text-red-300">
+        <Radio className="h-3 w-3 animate-pulse" /> En vivo
+      </span>
+      <span className="font-display text-2xl font-black uppercase text-neon-gradient text-glow sm:text-3xl">¡La gala está en vivo!</span>
+      <span className="max-w-sm text-sm text-snow/60">Los ganadores aparecen en la web a medida que se anuncian.</span>
+      <div className="mt-1 flex flex-wrap justify-center gap-2">
+        {stream && (
+          <a href={stream.url} target="_blank" rel="noopener noreferrer" className="btn-neon !px-5 !py-3 !text-[11px]">
+            <ExternalLink className="h-4 w-4" /> Mirala en {stream.label}
+          </a>
+        )}
+        <Link to="/#ganadores" className="btn-subtle !px-5 !py-3 !text-[11px]">
+          <Trophy className="h-4 w-4 text-gold" /> Ver ganadores
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function Countdown({
+  date,
+  live = false,
+  stream = null,
+  eventName = 'LUKAQUU AWARDS',
+}: {
+  date: string | null;
+  live?: boolean;
+  stream?: { url: string; label: string } | null;
+  eventName?: string;
+}) {
   const target = date ? new Date(date).getTime() : NaN;
   const valid = Number.isFinite(target);
   const [t, setT] = useState(() => (valid ? diff(target) : null));
@@ -49,6 +83,8 @@ export default function Countdown({ date }: { date: string | null }) {
     const id = setInterval(() => setT(diff(target)), 1000);
     return () => clearInterval(id);
   }, [target, valid]);
+
+  if (live) return <LiveNow stream={stream} />;
 
   if (!valid || !t) {
     return (
@@ -78,6 +114,11 @@ export default function Countdown({ date }: { date: string | null }) {
         <span className="font-display text-2xl font-black uppercase text-neon-gradient text-glow sm:text-3xl">
           ¡La ceremonia ya comenzó!
         </span>
+        {stream && (
+          <a href={stream.url} target="_blank" rel="noopener noreferrer" className="btn-subtle mt-1 !px-5 !py-2.5 !text-[11px]">
+            <ExternalLink className="h-4 w-4 text-neon" /> Mirala en {stream.label}
+          </a>
+        )}
       </div>
     );
   }
@@ -93,6 +134,16 @@ export default function Countdown({ date }: { date: string | null }) {
         <Unit value={t.h} label="Horas" />
         <Unit value={t.m} label="Min" />
         <Unit value={t.s} label="Seg" />
+      </div>
+      <div className="mt-5">
+        <AddToCalendar
+          event={{
+            title: `${eventName} · Gala en vivo`,
+            start: new Date(target),
+            details: 'La gala de premiación en vivo. Los ganadores se revelan durante la transmisión.',
+            url: stream?.url ?? (typeof window !== 'undefined' ? window.location.origin : undefined),
+          }}
+        />
       </div>
     </div>
   );

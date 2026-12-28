@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { getVoterToken } from '../lib/voter';
+import { clearVotePass } from '../lib/turnstile';
 import type { VoteStatus } from '../lib/types';
 
 type CastResult = VoteStatus | 'not_configured' | 'network_error';
@@ -9,7 +10,8 @@ interface VotesState {
   /** category_id -> nominee_id votado por ESTE visitante (solo su propio voto). */
   myVotes: Map<string, string>;
   ready: boolean;
-  castVote: (categoryId: string, nomineeId: string) => Promise<CastResult>;
+  /** `pass`: pase anti-bots (Turnstile), si está activado. */
+  castVote: (categoryId: string, nomineeId: string, pass?: string | null) => Promise<CastResult>;
 }
 
 const VotesContext = createContext<VotesState | null>(null);
@@ -58,7 +60,7 @@ export function VotesProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const castVote = useCallback(async (categoryId: string, nomineeId: string): Promise<CastResult> => {
+  const castVote = useCallback(async (categoryId: string, nomineeId: string, pass?: string | null): Promise<CastResult> => {
     if (!supabase) return 'not_configured';
     if (inFlight.current) return 'rate_limited';
     inFlight.current = true;
@@ -67,12 +69,15 @@ export function VotesProvider({ children }: { children: ReactNode }) {
         p_category_id: categoryId,
         p_nominee_id: nomineeId,
         p_voter_token: getVoterToken(),
+        // Solo se envía si existe (así funciona igual antes de ejecutar supabase/10_antibots.sql).
+        ...(pass ? { p_pass: pass } : {}),
       });
       if (error) {
         console.error(error);
         return 'network_error';
       }
       const status = data as VoteStatus;
+      if (status === 'captcha') clearVotePass();
       if (status === 'ok') {
         setMyVotes((prev) => {
           const m = new Map(prev);

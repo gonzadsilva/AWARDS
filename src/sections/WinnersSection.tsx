@@ -127,11 +127,13 @@ export default function WinnersSection() {
             </>
           }
         >
-          {revealed.length
-            ? revealed.length < total
-              ? `${revealed.length} de ${total} premios ya fueron revelados. Las ternas votadas las decidió la comunidad.`
-              : 'Todos los premios fueron revelados. Las ternas votadas las decidió la comunidad con sus votos.'
-            : 'Los ganadores se revelarán muy pronto. ¡Atentos!'}
+          {revealed.length >= total && total > 0
+            ? 'Todos los premios fueron revelados. Las ternas votadas las decidió la comunidad con sus votos.'
+            : settings.live_now
+              ? `🔴 La gala está en vivo: cada ganador aparece acá apenas LuKaQuu lo anuncia${revealed.length ? ` (${revealed.length} de ${total} revelados)` : ''}.`
+              : revealed.length
+                ? `${revealed.length} de ${total} premios ya fueron revelados. Las ternas votadas las decidió la comunidad.`
+                : 'Los ganadores se revelan en vivo durante la gala. ¡Atentos!'}
         </SectionHeading>
 
         {revealed.length > 0 && (

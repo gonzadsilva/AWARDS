@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, RotateCcw, X } from 'lucide-react';
+import { ChevronRight, RotateCcw, Share2, X } from 'lucide-react';
 import Trophy from './fx/Trophy';
 import Burst from './fx/Burst';
 import Particles from './fx/Particles';
 import Avatar from './ui/Avatar';
 import VideoPlayer from './VideoPlayer';
 import TweetEmbed from './TweetEmbed';
+import ShareCardDialog from './ShareCardDialog';
+import { winnerCard } from '../lib/shareCard';
 import { CategoryIcon } from '../lib/icons';
 import { playSound } from '../lib/sound';
 import { lockScroll, unlockScroll } from '../lib/smoothScroll';
@@ -31,6 +33,7 @@ export default function WinnerReveal({
   year,
   ceremony,
   podium,
+  shareable = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -41,7 +44,10 @@ export default function WinnerReveal({
   ceremony?: { index: number; total: number; onNext: () => void };
   /** Podio opcional (datos de la comunidad). */
   podium?: { second: Nominee | null; third: Nominee | null };
+  /** Mostrar "Compartir" (no en el ensayo del panel, donde el premio todavía no es público). */
+  shareable?: boolean;
 }) {
+  const [shareOpen, setShareOpen] = useState(false);
   const [run, setRun] = useState(0);
   // La fase se deriva de la clave del premio actual: al pasar al siguiente (o repetir)
   // vuelve sola a "Y el ganador es...", sin mostrar ni un cuadro del nombre antes de tiempo.
@@ -53,7 +59,7 @@ export default function WinnerReveal({
   const nextRef = useRef(ceremony?.onNext);
   nextRef.current = ceremony?.onNext;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const autoNext = !!ceremony && phase === 'reveal' && !nominee?.video_url && !nominee?.tweet_url;
+  const autoNext = !!ceremony && phase === 'reveal' && !nominee?.video_url && !nominee?.tweet_url && !shareOpen;
 
   useEffect(() => {
     if (!open) return;
@@ -119,6 +125,15 @@ export default function WinnerReveal({
           </div>
 
           <div className="absolute right-4 top-4 z-10 flex gap-2">
+            {shareable && phase === 'reveal' && (
+              <button
+                onClick={() => setShareOpen(true)}
+                className="flex h-11 items-center gap-2 rounded-xl border border-neon/40 bg-black/70 px-3.5 font-display text-[10px] font-bold uppercase tracking-wider text-snow/85 hover:text-snow"
+                title="Compartir el ganador"
+              >
+                <Share2 className="h-4 w-4 text-neon" /> <span className="hidden sm:inline">Compartir</span>
+              </button>
+            )}
             <button
               onClick={() => setRun((r) => r + 1)}
               className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-black/70 text-snow/70 hover:text-snow"
@@ -332,6 +347,17 @@ export default function WinnerReveal({
                 </div>
               )}
             </div>
+          )}
+          {shareable && category && nominee && (
+            <ShareCardDialog
+              open={shareOpen}
+              onClose={() => setShareOpen(false)}
+              make={() =>
+                winnerCard({ eventName, year, categoryName: category.name, winnerName: nominee.name, avatarUrl: nominee.avatar_url })
+              }
+              filename={`ganador-${category.slug}.png`}
+              text={`🏆 ${nominee.name} ganó «${category.name}» en los ${eventName}.`}
+            />
           )}
         </motion.div>
       )}

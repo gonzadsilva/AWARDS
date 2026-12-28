@@ -9,6 +9,15 @@
   # la seguridad la dan las políticas RLS). NUNCA poner acá la clave secret / service_role.
   VITE_SUPABASE_URL = "https://gapvvtpjzblcncpweatv.supabase.co"
   VITE_SUPABASE_ANON_KEY = "sb_publishable_VTXN2DyfzWNDj_FplKxi6A_kdnjI7aj"
+  # Anti-bots (Cloudflare Turnstile): pegá acá la clave PÚBLICA del sitio ("Site Key").
+  # Vacía = sin verificación. La clave SECRETA va solo en las variables de entorno de
+  # Netlify (TURNSTILE_SECRET_KEY), nunca en este archivo. Ver README.
+  VITE_TURNSTILE_SITE_KEY = ""
+
+# Funciones del servidor (anti-bots de la votación: netlify/functions/vote-pass.mjs)
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 # SPA: todas las rutas (/categoria/..., /admin) sirven index.html
 [[redirects]]
@@ -22,7 +31,13 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "SAMEORIGIN"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    # Solo HTTPS (el navegador recuerda la regla un año).
+    Strict-Transport-Security = "max-age=31536000"
+    # Política de contenido: el navegador solo carga código de este sitio y de los
+    # servicios que usa (Supabase, Cloudflare Turnstile) y solo muestra reproductores
+    # de YouTube, Twitch y X. Si agregás un servicio nuevo, sumalo acá.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://gapvvtpjzblcncpweatv.supabase.co wss://gapvvtpjzblcncpweatv.supabase.co; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://clips.twitch.tv https://player.twitch.tv https://platform.twitter.com https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 
 # Archivos con hash del build: caché larga
 [[headers]]

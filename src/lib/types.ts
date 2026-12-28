@@ -29,6 +29,8 @@ export interface EventSettings {
   event_date: string | null;
   event_year: number;
   voting_open: boolean;
+  /** La gala se está transmitiendo ahora (requiere supabase/09_gala_en_vivo.sql). */
+  live_now?: boolean;
   socials: Socials;
   updated_at?: string;
 }
@@ -72,7 +74,7 @@ export interface Winner {
   revealed_at: string | null;
 }
 
-export type VoteStatus = 'ok' | 'already_voted' | 'voting_closed' | 'invalid' | 'rate_limited';
+export type VoteStatus = 'ok' | 'already_voted' | 'voting_closed' | 'invalid' | 'rate_limited' | 'captcha';
 
 export interface VoteResultRow {
   category_id: string;

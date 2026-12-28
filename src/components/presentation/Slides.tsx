@@ -14,6 +14,7 @@ import { KIND_INFO } from '../../lib/categoryKinds';
 import { autoThumbnail } from '../../lib/video';
 import { pad2, type Slide } from '../../lib/presentation';
 import { DEVELOPER_NAME } from '../../lib/credits';
+import { drumroll, hit, impact, stopRoll } from '../../lib/presentationSfx';
 import type { Category, EventSettings, Nominee } from '../../lib/types';
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -816,10 +817,17 @@ function PodiumStage({
     setIntense(false);
     setFirstRun(false);
     const t1 = window.setTimeout(() => setIntense(true), total - 1300);
-    const t2 = window.setTimeout(() => setSuspending(false), total);
+    const t2 = window.setTimeout(() => {
+      setSuspending(false);
+      hit(0.9);
+    }, total);
+    // Redoble mientras dura el suspenso.
+    const t0 = window.setTimeout(() => drumroll(total - 400), 300);
     return () => {
+      window.clearTimeout(t0);
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      stopRoll();
     };
     // Solo al entrar a cada puesto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -928,14 +936,25 @@ function FinalStage({
       }
       at += 350;
     }
+    // Sonido: redoble mientras gira la luz, golpe al frenar, otro redoble corto y el impacto.
+    const spinEnd = at;
+    timers.push(window.setTimeout(() => drumroll(spinEnd - 350), 350));
     timers.push(window.setTimeout(() => {
       setLit(winnerIdx);
       setPhase('lock');
+      hit(0.6);
+      drumroll(1750);
     }, at));
     // Apagón breve antes del golpe de la revelación.
     timers.push(window.setTimeout(() => setPhase('blackout'), at + 1300));
-    timers.push(window.setTimeout(() => setPhase('reveal'), at + 1800));
-    return () => timers.forEach((t) => window.clearTimeout(t));
+    timers.push(window.setTimeout(() => {
+      setPhase('reveal');
+      impact();
+    }, at + 1800));
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      stopRoll();
+    };
     // Se reinicia solo si cambia la terna o el ganador (no con cada refresco de datos).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winner?.id, ids, winnerIdx, excludedKey, mystery]);

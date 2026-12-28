@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Lock, ShieldCheck, WifiOff } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Clock, Lock, Share2, ShieldCheck, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Modal from './ui/Modal';
 import Avatar from './ui/Avatar';
 import Burst from './fx/Burst';
 import { useVotes } from '../context/VotesContext';
+import { useData } from '../context/DataContext';
+import ShareCardDialog from './ShareCardDialog';
+import { votedCard } from '../lib/shareCard';
+import { getVotePass, turnstileEnabled } from '../lib/turnstile';
+import { getVoterToken } from '../lib/voter';
 import { playSound } from '../lib/sound';
 import type { Category, Nominee } from '../lib/types';
 
-type Phase = 'confirm' | 'sending' | 'ok' | 'already_voted' | 'voting_closed' | 'rate_limited' | 'invalid' | 'network_error' | 'not_configured';
+type Phase = 'confirm' | 'sending' | 'ok' | 'already_voted' | 'voting_closed' | 'rate_limited' | 'invalid' | 'network_error' | 'not_configured' | 'captcha';
 
 const RESULT: Record<Exclude<Phase, 'confirm' | 'sending'>, { title: string; text: string; tone: 'ok' | 'warn' | 'error' }> = {
   ok: {
@@ -42,6 +47,11 @@ const RESULT: Record<Exclude<Phase, 'confirm' | 'sending'>, { title: string; tex
     text: 'No pudimos comunicarnos con el servidor. Revisá tu conexión e intentá otra vez.',
     tone: 'error',
   },
+  captcha: {
+    title: 'NO PUDIMOS VERIFICAR TU VOTO',
+    text: 'Es un control anti-bots, sin datos personales. Intentá de nuevo; si aparece un recuadro de verificación, completalo.',
+    tone: 'warn',
+  },
   not_configured: {
     title: 'VOTACIÓN PENDIENTE DE CONFIGURACIÓN',
     text: 'El servidor de votación todavía no está conectado.',
@@ -62,19 +72,43 @@ export default function VoteDialog({
   category: Category;
   nextCategory?: Category | null;
 }) {
-  const { castVote } = useVotes();
+  const { castVote, myVotes } = useVotes();
+  const { settings } = useData();
   const [phase, setPhase] = useState<Phase>('confirm');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (open) setPhase('confirm');
   }, [open, nominee?.id]);
 
+  // Anti-bots: la verificación arranca apenas se abre la confirmación (casi siempre
+  // invisible), así al tocar "Confirmar voto" ya está lista.
+  const challengeRef = useRef<HTMLDivElement>(null);
+  const passRef = useRef<Promise<string | null> | null>(null);
+  const confirming = open && phase === 'confirm';
+  useEffect(() => {
+    if (!turnstileEnabled || !confirming || !challengeRef.current) return;
+    passRef.current = getVotePass(challengeRef.current, getVoterToken()).catch((e) => {
+      console.warn(e);
+      return null;
+    });
+  }, [confirming, attempt]);
+
   const submit = async () => {
     if (!nominee) return;
     setPhase('sending');
-    const res = await castVote(category.id, nominee.id);
+    // Si la verificación falla, se intenta igual: el servidor decide (solo exige el
+    // pase cuando la protección está activada desde el panel).
+    const pass = turnstileEnabled && passRef.current ? await passRef.current : null;
+    const res = await castVote(category.id, nominee.id, pass);
     setPhase(res);
     if (res === 'ok') playSound('vote');
+  };
+  const retry = () => {
+    passRef.current = null;
+    setAttempt((a) => a + 1);
+    setPhase('confirm');
   };
 
   if (!nominee) return null;
@@ -107,6 +141,7 @@ export default function VoteDialog({
                   Cancelar
                 </button>
               </div>
+              {turnstileEnabled && <div ref={challengeRef} className="mt-4 flex justify-center empty:hidden" />}
               <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-snow/40">
                 <ShieldCheck className="h-3.5 w-3.5 text-neon/70" /> Voto 100% anónimo. No pedimos ningún dato personal.
               </p>
@@ -139,6 +174,7 @@ export default function VoteDialog({
                 {phase === 'already_voted' && <CheckCircle2 className="h-9 w-9" />}
                 {phase === 'voting_closed' && <Lock className="h-9 w-9" />}
                 {phase === 'rate_limited' && <Clock className="h-9 w-9" />}
+                {phase === 'captcha' && <Bot className="h-9 w-9" />}
                 {phase === 'network_error' && <WifiOff className="h-9 w-9" />}
                 {(phase === 'invalid' || phase === 'not_configured') && <AlertTriangle className="h-9 w-9" />}
               </div>
@@ -150,6 +186,16 @@ export default function VoteDialog({
                 {phase === 'network_error' && (
                   <button onClick={submit} className="btn-neon w-full">
                     Reintentar
+                  </button>
+                )}
+                {phase === 'captcha' && (
+                  <button onClick={retry} className="btn-neon w-full">
+                    Intentar de nuevo
+                  </button>
+                )}
+                {phase === 'ok' && (
+                  <button onClick={() => setShareOpen(true)} className="btn-subtle w-full">
+                    <Share2 className="h-4 w-4 text-neon" /> Compartir que voté
                   </button>
                 )}
                 {(phase === 'ok' || phase === 'already_voted') && nextCategory && (
@@ -165,6 +211,13 @@ export default function VoteDialog({
           )}
         </AnimatePresence>
       </div>
+      <ShareCardDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        make={() => votedCard({ eventName: settings.event_name, year: settings.event_year, count: Math.max(1, myVotes.size) })}
+        filename="ya-vote-lukaquu-awards.png"
+        text={`¡Ya voté en los ${settings.event_name}! 🏆 Votá vos también:`}
+      />
     </Modal>
   );
 }

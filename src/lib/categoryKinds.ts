@@ -49,7 +49,7 @@ export const VOTABLE_KINDS: CategoryKind[] = KIND_ORDER.filter((k) => KIND_INFO[
 /**
  * ¿Terminaron las votaciones? Interruptor general cerrado, o todas las ternas
  * votables (activas) cerradas. Es la misma regla que usa el servidor para
- * publicar los ganadores automáticamente.
+ * calcular los ganadores (y permitir publicarlos).
  */
 export function isVotingFinished(settings: { voting_open: boolean }, categories: Category[]) {
   const votable = categories.filter((c) => c.is_active && isVotableCategory(c));
