@@ -3,6 +3,7 @@ import { Clapperboard, Play } from 'lucide-react';
 import { autoThumbnail, parseTwitchClip, parseYouTubeId, twitchEmbed, youTubeEmbed } from '../lib/video';
 import type { VideoType } from '../lib/types';
 import { playSound } from '../lib/sound';
+import { MEDIA_PLAY_EVENT } from '../lib/presentationMusic';
 
 interface Props {
   type: VideoType | null;
@@ -74,6 +75,8 @@ export default function VideoPlayer({ type, url, thumbnail, title, isDemo, class
       onClick={() => {
         playSound('click');
         setPlaying(true);
+        // La presentación baja la música de fondo mientras suena el clip.
+        window.dispatchEvent(new Event(MEDIA_PLAY_EVENT));
       }}
       className={`${frame} group block text-left`}
       aria-label={`Reproducir: ${title}`}

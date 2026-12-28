@@ -10,6 +10,8 @@ import Spinner from '../components/ui/Spinner';
 import { CategoryIcon } from '../lib/icons';
 import { KIND_INFO } from '../lib/categoryKinds';
 import { buildSlides, isSectionStart, pad2, stageKey, type Slide } from '../lib/presentation';
+import MusicControl from '../components/presentation/MusicControl';
+import { duckMusic, initMusic, MEDIA_PLAY_EVENT, stopMusic, toggleMusic } from '../lib/presentationMusic';
 
 /** Tras este tiempo sin mover el mouse se ocultan los controles (pantalla limpia para el stream). */
 const IDLE_MS = 2800;
@@ -81,9 +83,27 @@ export default function Presentation() {
     lastIdx.current = idx;
   }, [idx]);
   const slide = slides[idx];
+  // Al cambiar de diapositiva, la música vuelve a su volumen.
+  useEffect(() => {
+    duckMusic(false);
+  }, [slide?.key]);
 
   const [dir, setDir] = useState(1);
   const [indexOpen, setIndexOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+
+  // Música de fondo: se recupera la canción guardada en este navegador y se
+  // detiene al salir. Baja sola cuando se le da play al clip de un nominado.
+  useEffect(() => {
+    void initMusic();
+    const onMedia = () => duckMusic(true);
+    window.addEventListener(MEDIA_PLAY_EVENT, onMedia);
+    return () => {
+      window.removeEventListener(MEDIA_PLAY_EVENT, onMedia);
+      duckMusic(false);
+      stopMusic();
+    };
+  }, []);
 
   const go = useCallback(
     (to: number) => {
@@ -140,7 +160,7 @@ export default function Presentation() {
       window.removeEventListener('pointerdown', wake);
     };
   }, []);
-  const hudHidden = idle && !indexOpen;
+  const hudHidden = idle && !indexOpen && !musicOpen;
 
   // Teclado (también funciona con los presentadores/clickers, que mandan flechas o Av Pág).
   const actions = useRef({ next: () => {}, prev: () => {}, nextSection, prevSection, first: () => {}, last: () => {}, toggleFullscreen });
@@ -195,6 +215,9 @@ export default function Presentation() {
       } else if (k === 'i' || k === 'I') {
         e.preventDefault();
         setIndexOpen(true);
+      } else if (k === 'm' || k === 'M') {
+        e.preventDefault();
+        toggleMusic();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -370,6 +393,7 @@ export default function Presentation() {
             )}
           </div>
 
+          <MusicControl open={musicOpen} onOpenChange={setMusicOpen} />
           <button
             onClick={() => setIndexOpen(true)}
             className="hidden h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-snow/80 transition hover:bg-white/10 sm:grid"
@@ -487,6 +511,7 @@ export default function Presentation() {
                     ['Inicio  /  Fin', 'Portada / cierre'],
                     ['F', 'Pantalla completa'],
                     ['I', 'Índice'],
+                    ['M', 'Música: reproducir / pausar'],
                   ].map(([k, v]) => (
                     <li key={k} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                       <kbd className="font-display text-xs font-bold text-neon">{k}</kbd>
