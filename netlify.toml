@@ -12,7 +12,7 @@
   # Anti-bots (Cloudflare Turnstile): pegá acá la clave PÚBLICA del sitio ("Site Key").
   # Vacía = sin verificación. La clave SECRETA va solo en las variables de entorno de
   # Netlify (TURNSTILE_SECRET_KEY), nunca en este archivo. Ver README.
-  VITE_TURNSTILE_SITE_KEY = ""
+  VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAHGPI_I8zLxOEiHj"
 
 # Funciones del servidor (anti-bots de la votación: netlify/functions/vote-pass.mjs)
 [functions]

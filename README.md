@@ -144,7 +144,7 @@ Comprueba que quien vota es una persona y no un programa, casi siempre sin mostr
 
 1. En [Cloudflare](https://dash.cloudflare.com) (cuenta gratis) → **Turnstile** → **Add widget**: dominio `lukaquuawards.netlify.app`, modo **Managed**. Copiá la **Site Key** (pública) y la **Secret Key** (privada).
 2. Con el sitio nuevo ya publicado y la 09 ejecutada, ejecutá `supabase/10_antibots.sql`. Al final muestra un valor: es `VOTE_PASS_SECRET`.
-3. En Netlify → **Site configuration → Environment variables** creá `TURNSTILE_SECRET_KEY` (la Secret Key) y `VOTE_PASS_SECRET` (el valor del paso 2). **Nunca** las pongas en `netlify.toml` ni en el código.
+3. En Netlify entrá a tu sitio (**Projects → lukaquuawards**) → **Project configuration → Environment variables** → **Add a variable** y creá `TURNSTILE_SECRET_KEY` (la Secret Key) y `VOTE_PASS_SECRET` (el valor del paso 2). Son las variables del sitio y son gratis; no confundir con "Shared environment variables" de la configuración del equipo, que es paga. **Nunca** las pongas en `netlify.toml` ni en el código. Después hace falta un deploy nuevo para que se apliquen (el push del paso 4 alcanza).
 4. En `netlify.toml` pegá la Site Key en `VITE_TURNSTILE_SITE_KEY` y hacé commit + push.
 5. Panel → **Gestión de votaciones → Protección anti-bots** → **Probar configuración**. Si sale bien, activá **Exigir verificación para votar**.
 
