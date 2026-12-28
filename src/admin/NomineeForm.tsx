@@ -1,9 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Film, Loader2, Upload } from 'lucide-react';
+import { AtSign, Film, Loader2, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Nominee, VideoType } from '../lib/types';
 import { detectVideoType, validateVideo } from '../lib/video';
 import VideoPlayer from '../components/VideoPlayer';
+import TweetEmbed from '../components/TweetEmbed';
+import { normalizeTweetUrl, validateTweetUrl } from '../lib/tweet';
 import { useAdmin } from './AdminData';
 import { Field, ImageInput, Toggle, errMsg, useToast } from './ui';
 import { removeMediaIfUnused, uploadMedia, validateFile, MAX_VIDEO_MB } from './storage';
@@ -160,6 +162,8 @@ export default function NomineeForm({ initial, onClose, focusVideo }: { initial:
     if (!name) errs.name = 'El nombre es obligatorio.';
     if (name.length > 80) errs.name = 'Máximo 80 caracteres.';
     if (d.description.length > 500) errs.description = 'Máximo 500 caracteres.';
+    const tweetErr = validateTweetUrl(d.tweet_url ?? '');
+    if (tweetErr) errs.tweet = tweetErr;
     if (d.video_type) {
       const v = validateVideo(d.video_type, d.video_url ?? '');
       if (v) errs.video = v;
@@ -187,6 +191,9 @@ export default function NomineeForm({ initial, onClose, focusVideo }: { initial:
       video_url: d.video_type && d.video_url?.trim() ? d.video_url.trim() : null,
       thumbnail_url: d.thumbnail_url?.trim() || null,
       is_demo: d.is_demo,
+      // El tweet solo se envía si hay uno o si la base ya tiene la columna
+      // (así el formulario sigue andando antes de ejecutar 08_detalles_y_tweets.sql).
+      ...(d.tweet_url?.trim() || initial.tweet_url !== undefined ? { tweet_url: normalizeTweetUrl(d.tweet_url ?? '') } : {}),
     };
     try {
       if (d.id) {
@@ -208,7 +215,7 @@ export default function NomineeForm({ initial, onClose, focusVideo }: { initial:
       await reload();
       onClose();
     } catch (e) {
-      toast('error', /nominee_id, category_id|foreign key/i.test(errMsg(e)) ? 'No se puede mover: este nominado ya tiene votos en su categoría actual.' : errMsg(e));
+      toast('error', /tweet_url/i.test(errMsg(e)) ? 'Para guardar tweets, ejecutá supabase/08_detalles_y_tweets.sql en Supabase.' : /nominee_id, category_id|foreign key/i.test(errMsg(e)) ? 'No se puede mover: este nominado ya tiene votos en su categoría actual.' : errMsg(e));
     } finally {
       setBusy(false);
     }
@@ -234,13 +241,37 @@ export default function NomineeForm({ initial, onClose, focusVideo }: { initial:
             </Field>
           </div>
           {category?.kind === 'community' && (
-            <Field label={category.stat_label ? `Estadística: ${category.stat_label}` : 'Estadística (opcional)'} hint="Ej.: 1.250 · 340 h · 12.000 mensajes">
+            <Field label={category.stat_label ? `Estadística: ${category.stat_label}` : 'Estadística (opcional)'} hint="Ej.: 1.250 · 340 h · 12.000 mensajes. Se muestra recién al anunciar el ganador.">
               <input className="input" maxLength={40} value={d.stat_value ?? ''} onChange={(e) => set('stat_value', e.target.value)} />
             </Field>
           )}
-          <Field label="Descripción (opcional)" error={errors.description} hint={`${d.description.length}/500`}>
+          <Field
+            label="Descripción (opcional)"
+            error={errors.description}
+            hint={`Ideal para la estadística con la que compite: se muestra recién cuando se anuncia el ganador de la terna. ${d.description.length}/500`}
+          >
             <textarea className="input min-h-[80px]" maxLength={500} value={d.description} onChange={(e) => set('description', e.target.value)} />
           </Field>
+          {category && category.kind !== 'clip' && category.kind !== 'mods' && (
+            <div className="space-y-3 rounded-2xl border border-neon/15 bg-neon/[0.03] p-4">
+              <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.14em] text-neon">
+                <AtSign className="h-4 w-4" /> Tweet (opcional)
+              </p>
+              <Field
+                label="Link del tweet"
+                error={errors.tweet}
+                hint="Ej.: https://x.com/usuario/status/1234567890. Se muestra en la presentación y, en la página, al anunciar la terna."
+              >
+                <input className="input" placeholder="https://x.com/…/status/…" value={d.tweet_url ?? ''} onChange={(e) => set('tweet_url', e.target.value)} />
+              </Field>
+              {d.tweet_url && !validateTweetUrl(d.tweet_url) && (
+                <div>
+                  <p className="label">Vista previa</p>
+                  <TweetEmbed key={d.tweet_url} url={d.tweet_url} />
+                </div>
+              )}
+            </div>
+          )}
           <ImageInput label="Avatar / foto de perfil" folder="avatars" round value={d.avatar_url ?? ''} onChange={(v) => set('avatar_url', v)} />
           {errors.avatar && <p className="-mt-3 text-xs text-red-300">{errors.avatar}</p>}
         </>

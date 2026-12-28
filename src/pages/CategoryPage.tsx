@@ -13,6 +13,7 @@ import WinnerReveal from '../components/WinnerReveal';
 import Spinner from '../components/ui/Spinner';
 import NotFound from './NotFound';
 import type { Nominee } from '../lib/types';
+import { showNomineeDetails } from '../lib/nominees';
 
 export default function CategoryPage() {
   const { slug } = useParams();
@@ -52,6 +53,7 @@ export default function CategoryPage() {
   const winner = winners.find((w) => w.category_id === category.id);
   const winnerNominee = winner?.nominee_id ? nomineeById.get(winner.nominee_id) : undefined;
   const num = String(index + 1).padStart(2, '0');
+  const showDetails = showNomineeDetails(category, winners);
 
   return (
     <AnimatePresence mode="wait">
@@ -161,6 +163,7 @@ export default function CategoryPage() {
                   nominee={n}
                   category={category}
                   voteState={stateFor(n.id)}
+                  showDetails={showDetails}
                   onVote={() => {
                     setSelected(n);
                     setDialogOpen(true);

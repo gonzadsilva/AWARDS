@@ -7,6 +7,7 @@ import Burst from './fx/Burst';
 import Particles from './fx/Particles';
 import Avatar from './ui/Avatar';
 import VideoPlayer from './VideoPlayer';
+import TweetEmbed from './TweetEmbed';
 import { CategoryIcon } from '../lib/icons';
 import { playSound } from '../lib/sound';
 import { lockScroll, unlockScroll } from '../lib/smoothScroll';
@@ -19,7 +20,7 @@ const AUTO_NEXT_MS = 7000;
  * Revelación a pantalla completa:
  * "Y EL GANADOR ES..." → destello → trofeo dorado → nombre del ganador.
  * Con `ceremony` se usa para la ceremonia automática: muestra "Premio N de M",
- * los botones Siguiente / Saltear, y avanza solo (salvo que el ganador tenga video).
+ * los botones Siguiente / Saltear, y avanza solo (salvo que el ganador tenga video o tweet).
  */
 export default function WinnerReveal({
   open,
@@ -52,7 +53,7 @@ export default function WinnerReveal({
   const nextRef = useRef(ceremony?.onNext);
   nextRef.current = ceremony?.onNext;
   const scrollRef = useRef<HTMLDivElement>(null);
-  const autoNext = !!ceremony && phase === 'reveal' && !nominee?.video_url;
+  const autoNext = !!ceremony && phase === 'reveal' && !nominee?.video_url && !nominee?.tweet_url;
 
   useEffect(() => {
     if (!open) return;
@@ -76,7 +77,7 @@ export default function WinnerReveal({
     };
   }, [open, itemKey]);
 
-  // Ceremonia: pasa solo al siguiente ganador (si tiene video, espera a que toquen "Siguiente").
+  // Ceremonia: pasa solo al siguiente ganador (si tiene video o tweet, espera a que toquen "Siguiente").
   useEffect(() => {
     if (!open || !autoNext) return;
     const t = setTimeout(() => nextRef.current?.(), AUTO_NEXT_MS);
@@ -281,6 +282,17 @@ export default function WinnerReveal({
                       transition={{ delay: 1.4 }}
                     >
                       <VideoPlayer type={nominee.video_type} url={nominee.video_url} thumbnail={nominee.thumbnail_url} title={nominee.name} />
+                    </motion.div>
+                  )}
+
+                  {nominee.tweet_url && (
+                    <motion.div
+                      className="mt-8 w-full text-left"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 1.5 }}
+                    >
+                      <TweetEmbed url={nominee.tweet_url} />
                     </motion.div>
                   )}
                 </motion.div>

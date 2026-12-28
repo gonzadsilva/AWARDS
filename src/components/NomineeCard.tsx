@@ -3,6 +3,7 @@ import { Check, Lock, Vote } from 'lucide-react';
 import Avatar from './ui/Avatar';
 import { DemoBadge } from './ui/Bits';
 import VideoPlayer from './VideoPlayer';
+import TweetEmbed from './TweetEmbed';
 import type { Category, Nominee } from '../lib/types';
 
 export type VoteUiState = 'open' | 'closed' | 'voted-this' | 'voted-other' | 'preview' | 'loading' | 'not-votable';
@@ -47,16 +48,22 @@ export default function NomineeCard({
   voteState,
   onVote,
   index = 0,
+  showDetails = true,
 }: {
   nominee: Nominee;
   category: Category;
   voteState: VoteUiState;
   onVote: () => void;
   index?: number;
+  /** Descripción, estadística y tweet: solo cuando ya se anunció el ganador de la terna. */
+  showDetails?: boolean;
 }) {
   const highlighted = voteState === 'voted-this';
   const dimmed = voteState === 'voted-other';
   const isClip = category.kind === 'clip';
+  const description = showDetails ? nominee.description : '';
+  const stat = showDetails ? nominee.stat_value : null;
+  const tweet = showDetails && nominee.tweet_url ? nominee.tweet_url : null;
 
   return (
     <motion.article
@@ -86,9 +93,10 @@ export default function NomineeCard({
                   <h3 className="truncate font-display text-base font-bold uppercase tracking-tight">{nominee.name}</h3>
                   {nominee.is_demo && <DemoBadge />}
                 </div>
-                {nominee.description && <p className="mt-1 text-sm leading-relaxed text-snow/55">{nominee.description}</p>}
+                {description && <p className="mt-1 text-sm leading-relaxed text-snow/55">{description}</p>}
               </div>
             </div>
+            {tweet && <TweetEmbed url={tweet} />}
             <div className="mt-auto pt-1">
               <VoteButton state={voteState} onVote={onVote} />
             </div>
@@ -100,15 +108,16 @@ export default function NomineeCard({
           {nominee.is_demo && <DemoBadge className="absolute right-3 top-3" />}
           <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" ring={highlighted} className="mt-2 transition duration-300 group-hover:scale-105" />
           <h3 className="mt-5 font-display text-lg font-bold uppercase tracking-tight">{nominee.name}</h3>
-          {nominee.stat_value && (
+          {stat && (
             <div className="mt-3 inline-flex flex-col items-center rounded-xl border border-neon/20 bg-neon/5 px-4 py-2">
-              <span className="font-display text-lg font-extrabold text-neon">{nominee.stat_value}</span>
+              <span className="font-display text-lg font-extrabold text-neon">{stat}</span>
               {category.stat_label && (
                 <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-snow/45">{category.stat_label}</span>
               )}
             </div>
           )}
-          {nominee.description && <p className="mt-3 text-sm leading-relaxed text-snow/55">{nominee.description}</p>}
+          {description && <p className="mt-3 text-sm leading-relaxed text-snow/55">{description}</p>}
+          {tweet && <TweetEmbed url={tweet} className="mt-4 text-left" />}
           {nominee.video_url && (
             <div className="mt-4 w-full">
               <VideoPlayer type={nominee.video_type} url={nominee.video_url} thumbnail={nominee.thumbnail_url} title={nominee.name} />

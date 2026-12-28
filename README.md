@@ -45,6 +45,8 @@ Los dos scripts se pueden volver a ejecutar sin duplicar datos.
 
 > **Top 3 (podio):** si tu base ya existía, ejecutá también [`supabase/07_top3.sql`](supabase/07_top3.sql) (después de la 06). Agrega el 2° y 3° puesto a los datos de la comunidad (por ejemplo Subeador y Kickero del año): se eligen en **Panel → Ganadores** y se publican junto con el ganador. Se puede ejecutar más de una vez.
 
+> **Descripciones ocultas y tweets:** si tu base ya existía, **primero publicá la versión nueva del sitio** (commit + push) y **después** ejecutá [`supabase/08_detalles_y_tweets.sql`](supabase/08_detalles_y_tweets.sql) (la versión vieja del sitio deja de cargar los nominados con este cambio). La descripción, la estadística y el tweet de cada nominado quedan ocultos —también en la API— hasta que se publica el ganador de su terna. También agrega el campo **Tweet** a los nominados (por ejemplo, para El twittero del año). Se puede ejecutar más de una vez.
+
 > **¿Ya tenías la base creada con la versión anterior (12 categorías)?** Ejecutá [`supabase/05_nuevas_ternas.sql`](supabase/05_nuevas_ternas.sql). Renombra las 12 categorías anteriores a las nuevas **conservando nominados, votos y ganadores**, crea las que faltan, carga los nominados de Streamer del año y actualiza `cast_vote`. Se puede ejecutar más de una vez.
 
 ### Estructura de premios
@@ -142,6 +144,7 @@ supabase/
   05_nuevas_ternas.sql Migración desde la versión de 12 categorías a la de 17
   06_ganadores_automaticos.sql Ganadores por votos, desempate y publicación automática
   07_top3.sql                 2° y 3° puesto (podio) para los datos de la comunidad
+  08_detalles_y_tweets.sql    Descripción/estadística ocultas hasta el anuncio + tweets
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
   context/             Datos públicos y votos del visitante

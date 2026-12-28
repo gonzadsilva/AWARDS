@@ -8,6 +8,7 @@ import Trophy from '../fx/Trophy';
 import Particles from '../fx/Particles';
 import Burst from '../fx/Burst';
 import VideoPlayer from '../VideoPlayer';
+import TweetEmbed from '../TweetEmbed';
 import { CategoryIcon } from '../../lib/icons';
 import { KIND_INFO } from '../../lib/categoryKinds';
 import { autoThumbnail } from '../../lib/video';
@@ -224,9 +225,47 @@ function NomineeHeader({ category, number, index, count, center }: { category: C
   );
 }
 
+/**
+ * Un nominado. La descripción y la estadística NO van acá: son el dato con el
+ * que compite y se muestran recién al anunciar (podio y ganador).
+ * El tweet (p. ej. el twittero del año) sí: es lo que se presenta.
+ */
 function NomineeSlide({ category, number, nominee, index, count }: { category: Category; number: number; nominee: Nominee; index: number; count: number }) {
-  const withVideo = category.kind === 'clip' || !!nominee.video_url;
+  const tweet = category.kind !== 'clip' && nominee.tweet_url ? nominee.tweet_url : null;
+  const withVideo = !tweet && (category.kind === 'clip' || !!nominee.video_url);
   const nameCls = 'font-display font-black uppercase leading-[0.95] tracking-[-0.02em] text-balance';
+
+  if (tweet) {
+    return (
+      <div className="relative grid w-full max-w-6xl items-center gap-6 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+        <div className="relative text-center lg:text-left">
+          <NomineeHeader category={category} number={number} index={index} count={count} center={false} />
+          <div className="mt-6 flex flex-col items-center gap-5 lg:flex-row lg:items-center">
+            <motion.div
+              className="relative shrink-0"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.1, type: 'spring', stiffness: 160, damping: 15 }}
+            >
+              <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(81,154,94,.35),transparent_68%)]" />
+              <Avatar name={nominee.name} src={nominee.avatar_url} ring className="!h-24 !w-24 !text-3xl sm:!h-32 sm:!w-32 sm:!text-4xl" />
+            </motion.div>
+            <RevealTitle text={nominee.name} delay={0.25} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} />
+          </div>
+          {nominee.is_demo && <DemoBadge className="mt-3" />}
+        </div>
+        <motion.div
+          className="relative max-h-[calc(100dvh-13rem)] w-full overflow-y-auto overscroll-contain rounded-2xl"
+          data-lenis-prevent
+          initial={{ opacity: 0, y: 24, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ delay: 0.35, duration: 0.7, ease }}
+        >
+          <TweetEmbed url={tweet} />
+        </motion.div>
+      </div>
+    );
+  }
 
   if (withVideo) {
     return (
@@ -236,16 +275,6 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
           <div className="mt-5 text-center lg:text-left">
             <RevealTitle text={nominee.name} delay={0.15} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} />
             {nominee.is_demo && <DemoBadge className="mt-3" />}
-            {nominee.description && (
-              <motion.p
-                className="mt-4 line-clamp-4 text-sm leading-relaxed text-snow/65 sm:text-lg"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5 }}
-              >
-                {nominee.description}
-              </motion.p>
-            )}
           </div>
         </div>
         <motion.div
@@ -288,29 +317,6 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
         </motion.div>
         <RevealTitle text={nominee.name} delay={0.3} className={`${nameCls} mt-8 max-w-5xl text-[clamp(2.4rem,7vw,6.5rem)]`} />
         {nominee.is_demo && <DemoBadge className="mt-3" />}
-        {nominee.stat_value && (
-          <motion.div
-            className="mt-6 inline-flex flex-col items-center rounded-2xl border border-neon/30 bg-neon/5 px-7 py-3"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.55, duration: 0.6, ease }}
-          >
-            <span className="font-display text-[clamp(1.8rem,4.5vw,3.5rem)] font-black leading-none text-neon">{nominee.stat_value}</span>
-            {category.stat_label && (
-              <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-snow/50">{category.stat_label}</span>
-            )}
-          </motion.div>
-        )}
-        {nominee.description && (
-          <motion.p
-            className="mt-5 line-clamp-3 max-w-2xl text-base leading-relaxed text-snow/65 sm:text-xl"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-          >
-            {nominee.description}
-          </motion.p>
-        )}
       </div>
     </div>
   );
@@ -372,12 +378,6 @@ function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; ca
         )}
         <div className={`px-3 pb-3 text-center ${isClip ? 'pt-2.5' : 'pt-3'}`}>
           <p className="line-clamp-2 font-display text-xs font-bold uppercase leading-tight tracking-tight sm:text-sm">{nominee.name}</p>
-          {nominee.stat_value && (
-            <p className="mt-1 font-display text-sm font-extrabold text-neon sm:text-base">
-              {nominee.stat_value}
-              {category.stat_label && <span className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-snow/45">{category.stat_label}</span>}
-            </p>
-          )}
         </div>
       </div>
     </motion.li>
@@ -670,6 +670,25 @@ function WinnerHero({
         </motion.div>
       )}
 
+      {/* el dato con el que ganó: recién ahora se muestra */}
+      {(nominee.stat_value || nominee.description) && (
+        <motion.div
+          className="mt-5 flex max-w-3xl flex-col items-center gap-2 text-center"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: nameDone + 0.6, duration: 0.5, ease }}
+        >
+          {nominee.stat_value && (
+            <p className="font-display text-[clamp(1.3rem,3vw,2.4rem)] font-black leading-none text-neon">
+              {nominee.stat_value}
+              {category.stat_label && (
+                <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-snow/50">{category.stat_label}</span>
+              )}
+            </p>
+          )}
+          {nominee.description && <p className="line-clamp-3 text-base leading-relaxed text-snow/70 sm:text-xl">{nominee.description}</p>}
+        </motion.div>
+      )}
     </motion.div>
   );
 }
@@ -725,6 +744,9 @@ function PodiumColumn({
                   {nominee.stat_value}
                   {category.stat_label && <span className="ml-1 text-[9px] font-semibold uppercase tracking-wider text-snow/45 sm:text-[10px]">{category.stat_label}</span>}
                 </p>
+              )}
+              {nominee.description && (
+                <p className="mt-1 line-clamp-2 max-w-[14rem] text-center text-[10px] leading-snug text-snow/65 sm:text-sm">{nominee.description}</p>
               )}
             </motion.div>
           ) : (

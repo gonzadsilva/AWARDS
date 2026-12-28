@@ -56,6 +56,8 @@ export interface Nominee {
   video_type: VideoType | null;
   video_url: string | null;
   thumbnail_url: string | null;
+  /** Tweet con el que compite (opcional). Requiere supabase/08_detalles_y_tweets.sql. */
+  tweet_url?: string | null;
   sort_order: number;
   is_demo: boolean;
 }

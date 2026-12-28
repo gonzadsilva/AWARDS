@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { DEFAULT_SETTINGS, DEMO_CATEGORIES, DEMO_NOMINEES } from '../lib/demoData';
 import type { Category, EventSettings, Nominee, Winner } from '../lib/types';
+import { fetchNominees } from '../lib/nominees';
 
 interface DataState {
   loading: boolean;
@@ -36,7 +37,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [s, c, n, w] = await Promise.all([
       supabase!.from('event_settings').select('*').maybeSingle(),
       supabase!.from('categories').select('*').eq('is_active', true).order('sort_order').order('name'),
-      supabase!.from('nominees').select('*').order('sort_order').order('name'),
+      fetchNominees(supabase!).then((data) => ({ data, error: null })),
       supabase!.from('winners').select('*').eq('revealed', true),
     ]);
     const firstError = s.error || c.error || n.error || w.error;

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { DEFAULT_SETTINGS } from '../lib/demoData';
+import { fetchNominees } from '../lib/nominees';
 import type { Category, EventSettings, Nominee, VoteResultRow, Winner } from '../lib/types';
 
 interface AdminData {
@@ -48,7 +49,10 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     const [s, c, n, w] = await Promise.all([
       supabase.from('event_settings').select('*').maybeSingle(),
       supabase.from('categories').select('*').order('sort_order').order('name'),
-      supabase.from('nominees').select('*').order('sort_order').order('name'),
+      fetchNominees(supabase).then(
+        (data) => ({ data, error: null }),
+        (error: Error) => ({ data: null, error }),
+      ),
       supabase.from('winners').select('*'),
     ]);
     const e = s.error || c.error || n.error || w.error;
