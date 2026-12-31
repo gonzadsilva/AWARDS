@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { AtSign, Film, Loader2, Upload } from 'lucide-react';
+import { AtSign, Film, ImageIcon, Loader2, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Nominee, VideoType } from '../lib/types';
 import { detectVideoType, validateVideo } from '../lib/video';
@@ -9,6 +9,7 @@ import { normalizeTweetUrl, validateTweetUrl } from '../lib/tweet';
 import { useAdmin } from './AdminData';
 import { Field, ImageInput, Toggle, errMsg, useToast } from './ui';
 import { removeMediaIfUnused, uploadMedia, validateFile, MAX_VIDEO_MB } from './storage';
+import { isAutoThumbnail, makeThumbnail } from './thumbnails';
 
 export type NomineeDraft = Omit<Nominee, 'id' | 'sort_order'> & { id?: string };
 
@@ -48,7 +49,22 @@ export function VideoFields({
 }) {
   const [busy, setBusy] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const [thumbBusy, setThumbBusy] = useState(false);
+  const [thumbErr, setThumbErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  /** Saca un cuadro del video y lo usa como miniatura (del archivo recién elegido o del video ya cargado). */
+  const autoThumb = async (src: string | File) => {
+    setThumbErr(null);
+    setThumbBusy(true);
+    try {
+      onChange({ thumbnail_url: await makeThumbnail(src) });
+    } catch (e) {
+      setThumbErr(`No se pudo generar la miniatura: ${(e as Error).message}`);
+    } finally {
+      setThumbBusy(false);
+    }
+  };
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -59,6 +75,8 @@ export function VideoFields({
     try {
       const publicUrl = await uploadMedia(f, 'videos');
       onChange({ video_type: 'mp4', video_url: publicUrl });
+      // Sin miniatura (o con una automática del video anterior): se genera sola con un cuadro del clip.
+      if (!thumbnail || isAutoThumbnail(thumbnail)) void autoThumb(f);
     } catch (e) {
       setUploadErr((e as Error).message);
     } finally {
@@ -131,6 +149,16 @@ export function VideoFields({
             value={thumbnail}
             onChange={(v) => onChange({ thumbnail_url: v })}
           />
+          {type === 'mp4' && url && !validateVideo(type, url) && (
+            <div className="-mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-subtle !px-3 !py-1.5 !text-[11px]" disabled={thumbBusy || busy} onClick={() => void autoThumb(url)}>
+                {thumbBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                {thumbBusy ? 'Generando miniatura…' : thumbnail ? 'Generar otra desde el video' : 'Generar desde el video'}
+              </button>
+              <span className="text-xs text-snow/40">Saca un cuadro del propio clip.</span>
+              {thumbErr && <p className="w-full text-xs text-red-300">{thumbErr}</p>}
+            </div>
+          )}
           {type === 'youtube' && !thumbnail && <p className="-mt-2 text-xs text-snow/40">Si no cargás miniatura, se usa automáticamente la de YouTube.</p>}
           {url && !validateVideo(type, url) && (
             <div>

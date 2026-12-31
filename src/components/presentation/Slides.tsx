@@ -1164,11 +1164,21 @@ function ModsSlide({ category, mods }: { category: Category; mods: Nominee[] }) 
 
 /* ───────────────────────────── Cierre: outro con créditos ───────────────────────────── */
 
+/** Rayos de luz que giran detrás de la copa (los mismos del home). */
+const RAYS: CSSProperties = {
+  background: 'repeating-conic-gradient(from 0deg, rgba(81,154,94,.2) 0deg 4deg, transparent 4deg 18deg)',
+  maskImage: 'radial-gradient(circle, black 18%, transparent 68%)',
+  WebkitMaskImage: 'radial-gradient(circle, black 18%, transparent 68%)',
+};
+
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
 /**
  * Outro estilo créditos de película: arranca con la copa y "¡Gracias por acompañarnos!"
- * en el centro, después suben los créditos y el agradecimiento a la comunidad, y termina
- * con "Gracias por este año" quieto en el centro. Un clic pausa / reanuda.
- * Con "reducir movimiento" activado no se desplaza solo: se puede recorrer con la rueda.
+ * en el centro; los créditos aceleran de a poco, suben, y frenan suave hasta dejar
+ * "Gracias por este año" en el centro, con un estallido de destellos.
+ * Cada bloque se enciende al pasar por el centro y se apaga hacia los bordes (profundidad).
+ * Un clic pausa / reanuda. Con "reducir movimiento" no se desplaza solo: se recorre con la rueda.
  */
 function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; onRestart: () => void; onExit: () => void }) {
   const reduce = !!useReducedMotion();
@@ -1187,41 +1197,88 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
     setDone(false);
     paused.current = false;
     setIsPaused(false);
+
     // Posición que deja un bloque en el centro de la pantalla (se recalcula en cada cuadro: sigue
     // funcionando si cambia el tamaño de la ventana o se cargan las fuentes).
     const center = (el: HTMLElement) => b.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2);
+
+    // Bloques con efecto de foco: se mide dónde queda el centro de cada uno dentro de la lista
+    // (solo al empezar y si cambia el tamaño), así en cada cuadro solo se escribe, sin medir.
+    const els = Array.from(r.querySelectorAll<HTMLElement>('[data-focus]'));
+    let marks: { el: HTMLElement; c: number; k: number }[] = [];
+    const measure = () => {
+      const top = r.getBoundingClientRect().top;
+      marks = els.map((el) => {
+        const rc = el.getBoundingClientRect();
+        return { el, c: rc.top - top + rc.height / 2, k: -1 };
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(r);
+    ro.observe(b);
+
+    const focus = (y: number) => {
+      const half = b.clientHeight / 2;
+      for (const m of marks) {
+        const d = Math.abs(y + m.c - half) / half;
+        let k = Math.min(1, Math.max(0, (d - 0.28) / 0.72));
+        k = Math.round(k * k * 100) / 100;
+        if (k === m.k) continue;
+        m.k = k;
+        m.el.style.opacity = String(1 - 0.72 * k);
+        m.el.style.transform = `scale(${(1 - 0.08 * k).toFixed(3)})`;
+      }
+    };
+
     let y = center(i);
     let hold = 3.5; // segundos con el agradecimiento quieto antes de que suban los créditos
+    let rolling = 0; // segundos desde que empezaron a subir
     let last = performance.now();
     let raf = 0;
     const place = () => {
-      r.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+      r.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`;
+      focus(y);
     };
     const tick = (t: number) => {
-      const dt = Math.min(0.1, (t - last) / 1000);
+      const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       if (!paused.current) {
         if (hold > 0) {
           hold -= dt;
           y = center(i);
         } else {
-          y -= Math.max(40, b.clientHeight * 0.075) * dt;
+          rolling += dt;
+          const vmax = Math.max(40, b.clientHeight * 0.07);
+          const left = y - center(f);
+          // Arranque: acelera durante ~3 s. Llegada: frena de forma pareja en los últimos ~3,5 s.
+          let v = vmax * smooth(Math.min(1, rolling / 3));
+          const brake = vmax * 1.75;
+          if (left < brake) v = Math.min(v, Math.max(4, vmax * Math.sqrt(left / brake)));
+          y -= v * dt;
+          if (y - center(f) <= 0.25) {
+            y = center(f);
+            place();
+            setDone(true);
+            return;
+          }
         }
-      }
-      const end = center(f);
-      if (y <= end) {
-        y = end;
-        place();
-        setDone(true);
-        return;
       }
       place();
       raf = requestAnimationFrame(tick);
     };
     place();
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [reduce, run]);
+
+  // Llegada al final: golpe (si los efectos de sonido están activados).
+  useEffect(() => {
+    if (done && !reduce) impact();
+  }, [done, reduce]);
 
   const togglePause = () => {
     if (reduce || done) return;
@@ -1229,8 +1286,10 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
     setIsPaused(paused.current);
   };
 
-  const role = 'font-display text-[11px] font-bold uppercase tracking-[0.32em] text-neon sm:text-xs';
-  const big = 'font-display text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-tight tracking-tight text-snow [overflow-wrap:anywhere]';
+  const focusCls = reduce ? '' : '[will-change:transform,opacity]';
+  const role = 'flex items-center justify-center gap-3 font-display text-[11px] font-bold uppercase tracking-[0.32em] text-neon sm:text-xs';
+  const line = (dir: 'r' | 'l') => <span className={`h-px w-8 from-transparent to-neon/70 sm:w-12 ${dir === 'r' ? 'bg-gradient-to-r' : 'bg-gradient-to-l'}`} />;
+  const big = 'text-silver font-display text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-tight tracking-tight [overflow-wrap:anywhere]';
 
   return (
     <div
@@ -1242,26 +1301,42 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
       <div ref={roll} className={`${reduce ? 'relative py-[30vh]' : 'absolute inset-x-0 top-0 will-change-transform'} px-5 sm:px-10`}>
         <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* Apertura */}
-          <div ref={intro} className="flex w-full flex-col items-center">
-            <motion.div initial={{ opacity: 0, y: 30, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease }}>
-              <img
-                src={copaUrl}
-                alt="Copa de los premios"
-                width={720}
-                height={900}
-                decoding="async"
-                className="h-44 w-auto drop-shadow-[0_0_26px_rgba(81,154,94,.45)] sm:h-60"
-              />
-            </motion.div>
+          <div ref={intro} data-focus className={`flex w-full flex-col items-center ${focusCls}`}>
+            <div className="relative grid place-items-center">
+              <motion.div
+                aria-hidden
+                className="absolute h-72 w-72 sm:h-96 sm:w-96"
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 0.8, scale: 1 }}
+                transition={{ duration: 1.4, ease }}
+              >
+                <div className="h-full w-full animate-spin-slow rounded-full" style={RAYS} />
+              </motion.div>
+              <motion.div
+                className="relative"
+                initial={{ opacity: 0, y: 40, scale: 0.7, filter: 'blur(8px)' }}
+                animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                transition={{ duration: 1.1, ease }}
+              >
+                <img
+                  src={copaUrl}
+                  alt="Copa de los premios"
+                  width={720}
+                  height={900}
+                  decoding="async"
+                  className="h-44 w-auto drop-shadow-[0_0_26px_rgba(81,154,94,.45)] sm:h-60"
+                />
+              </motion.div>
+            </div>
             <div className="mt-8">
-              <Eyebrow delay={0.2}>
+              <Eyebrow delay={0.4}>
                 {settings.event_name} {settings.event_year}
               </Eyebrow>
             </div>
             <div className="mt-4 w-full max-w-5xl [container-type:inline-size]">
               <RevealTitle
                 text="¡Gracias por acompañarnos!"
-                delay={0.3}
+                delay={0.5}
                 style={fitName('¡Gracias por acompañarnos!', 'clamp(2.4rem,7vw,6.5rem)', '1.5rem', 3)}
                 className="text-balance font-display text-[clamp(2.4rem,7vw,6.5rem)] font-black uppercase leading-[0.95] tracking-[-0.02em]"
               />
@@ -1271,8 +1346,12 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
           {/* Créditos */}
           <div className="mt-[38vh] flex flex-col items-center gap-16 sm:gap-20">
             {OUTRO_ROLES.map((r) => (
-              <div key={r.role} className="flex flex-col items-center">
-                <p className={role}>{r.role}</p>
+              <div key={r.role} data-focus className={`flex flex-col items-center ${focusCls}`}>
+                <p className={role}>
+                  {line('r')}
+                  {r.role}
+                  {line('l')}
+                </p>
                 <div className="mt-3 flex flex-col items-center gap-1">
                   {r.names.map((n) => (
                     <p key={n} className={big}>
@@ -1287,17 +1366,23 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
           {/* Comunidad */}
           {OUTRO_COMMUNITY.length > 0 && (
             <div className="mt-28 flex w-full flex-col items-center sm:mt-36">
-              <p className={role}>Comunidad</p>
-              <h3 className="mt-3 font-display text-[clamp(2.4rem,6.5vw,5.5rem)] font-black uppercase leading-[0.95] tracking-tight">
-                <span className="text-neon-gradient">Gracias, viewers</span>
-              </h3>
-              <p className="mt-4 max-w-xl text-sm text-snow/55 sm:text-base">A cada uno de los que estuvieron en el chat y bancaron el canal todo el año.</p>
+              <div data-focus className={`flex flex-col items-center ${focusCls}`}>
+                <p className={role}>
+                  {line('r')}
+                  Comunidad
+                  {line('l')}
+                </p>
+                <h3 className="mt-3 font-display text-[clamp(2.4rem,6.5vw,5.5rem)] font-black uppercase leading-[0.95] tracking-tight">
+                  <span className="text-neon-gradient">Gracias, viewers</span>
+                </h3>
+                <p className="mt-4 max-w-xl text-sm text-snow/55 sm:text-base">A cada uno de los que estuvieron en el chat y bancaron el canal todo el año.</p>
+              </div>
               <ul className="mt-12 grid w-full grid-cols-2 gap-x-3 gap-y-4 max-[359px]:grid-cols-1 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-5">
                 {OUTRO_COMMUNITY.map((n, i) => (
-                  <li key={`${n}-${i}`} className="min-w-0 [container-type:inline-size]">
+                  <li key={`${n}-${i}`} data-focus className={`min-w-0 [container-type:inline-size] ${focusCls}`}>
                     {/* El tamaño se achica para que hasta el nombre más largo entre en su columna. */}
                     <span
-                      className="block font-display font-bold leading-snug text-snow/85 [overflow-wrap:anywhere]"
+                      className="block font-display font-bold leading-snug text-snow/90 [overflow-wrap:anywhere]"
                       style={fitName(n, 'clamp(1rem,2.2vw,1.5rem)', '0.6rem')}
                     >
                       {n}
@@ -1308,12 +1393,32 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
             </div>
           )}
 
-          {/* Final: queda quieto en el centro */}
-          <div ref={fin} className="mt-[42vh] flex flex-col items-center">
-            <img src={copaUrl} alt="" aria-hidden width={720} height={900} decoding="async" className="h-28 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-36" />
+          {/* Final: frena y queda quieto en el centro */}
+          <div ref={fin} data-focus className={`mt-[42vh] flex flex-col items-center ${focusCls}`}>
+            <div className="relative grid place-items-center">
+              <div aria-hidden className="absolute h-60 w-60 animate-spin-slow rounded-full opacity-80 sm:h-80 sm:w-80" style={RAYS} />
+              {done && !reduce && <Burst key={run} count={48} radius={300} />}
+              <motion.img
+                src={copaUrl}
+                alt=""
+                aria-hidden
+                width={720}
+                height={900}
+                decoding="async"
+                className="relative h-28 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-36"
+                animate={done && !reduce ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                transition={{ duration: 0.9, ease }}
+              />
+            </div>
             <h2 className="mt-6 font-display text-[clamp(2.6rem,8vw,7rem)] font-black uppercase leading-[0.9] tracking-[-0.02em]">
               <span className="text-silver block">Gracias por</span>
-              <span className="text-neon-gradient text-glow block">este {settings.event_year}</span>
+              <motion.span
+                className="text-neon-gradient text-glow block"
+                animate={done && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                transition={{ duration: 0.9, ease, delay: 0.05 }}
+              >
+                este {settings.event_year}
+              </motion.span>
             </h2>
             <div
               onClick={(e) => e.stopPropagation()}
