@@ -3,16 +3,19 @@ import { useEffect, useRef } from 'react';
 /**
  * Partículas verdes sutiles en canvas. Liviano: se pausa cuando no está en
  * pantalla o la pestaña está oculta, usa menos partículas en celulares y
- * respeta "reducir movimiento".
+ * respeta "reducir movimiento" (salvo con `always`, que usa la presentación).
  */
 export default function Particles({
   density = 1,
   gold = false,
   className = '',
+  always = false,
 }: {
   density?: number;
   gold?: boolean;
   className?: string;
+  /** Ignora "reducir movimiento" (la presentación es un show para el stream). */
+  always?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -21,7 +24,7 @@ export default function Particles({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = !always && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Resolución 1x a propósito: son puntos difusos y así el canvas pesa hasta 4 veces menos en celulares.
     const dpr = 1;
     let w = 0;
@@ -125,7 +128,7 @@ export default function Particles({
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [density, gold]);
+  }, [density, gold, always]);
 
   return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }

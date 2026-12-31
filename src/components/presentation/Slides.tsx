@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, Clapperboard, Crown, Pause, RotateCcw, ShieldCheck } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { DemoBadge } from '../ui/Bits';
@@ -1017,7 +1017,7 @@ function FinalStage({
               transition={phase === 'reveal' ? { duration: 0.6 } : { duration: b.d, repeat: Infinity, ease: 'easeInOut' }}
             />
           ))}
-          {phase === 'reveal' && <Particles density={1} gold />}
+          {phase === 'reveal' && <Particles density={1} gold always />}
         </div>
       )}
       {phase === 'reveal' && (
@@ -1178,22 +1178,21 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
  * en el centro; los créditos aceleran de a poco, suben, y frenan suave hasta dejar
  * "Gracias por este año" en el centro, con un estallido de destellos.
  * Cada bloque se enciende al pasar por el centro y se apaga hacia los bordes (profundidad).
- * Un clic pausa / reanuda. Con "reducir movimiento" no se desplaza solo: se recorre con la rueda.
+ * Un clic pausa / reanuda.
  */
 function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; onRestart: () => void; onExit: () => void }) {
-  const reduce = !!useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const roll = useRef<HTMLDivElement>(null);
   const intro = useRef<HTMLDivElement>(null);
   const fin = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [done, setDone] = useState(reduce);
+  const [done, setDone] = useState(false);
   const [run, setRun] = useState(0);
 
   useLayoutEffect(() => {
     const b = box.current, r = roll.current, i = intro.current, f = fin.current;
-    if (reduce || !b || !r || !i || !f) return;
+    if (!b || !r || !i || !f) return;
     setDone(false);
     paused.current = false;
     setIsPaused(false);
@@ -1273,20 +1272,20 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [reduce, run]);
+  }, [run]);
 
   // Llegada al final: golpe (si los efectos de sonido están activados).
   useEffect(() => {
-    if (done && !reduce) impact();
-  }, [done, reduce]);
+    if (done) impact();
+  }, [done]);
 
   const togglePause = () => {
-    if (reduce || done) return;
+    if (done) return;
     paused.current = !paused.current;
     setIsPaused(paused.current);
   };
 
-  const focusCls = reduce ? '' : '[will-change:transform,opacity]';
+  const focusCls = '[will-change:transform,opacity]';
   const role = 'flex items-center justify-center gap-3 font-display text-[11px] font-bold uppercase tracking-[0.32em] text-neon sm:text-xs';
   const line = (dir: 'r' | 'l') => <span className={`h-px w-8 from-transparent to-neon/70 sm:w-12 ${dir === 'r' ? 'bg-gradient-to-r' : 'bg-gradient-to-l'}`} />;
   const big = 'text-silver font-display text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-tight tracking-tight [overflow-wrap:anywhere]';
@@ -1295,10 +1294,10 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
     <div
       ref={box}
       onClick={togglePause}
-      className={`absolute inset-0 ${reduce ? 'overflow-y-auto' : 'overflow-hidden'} [mask-image:linear-gradient(to_bottom,transparent,black_13%,black_87%,transparent)]`}
+      className={`absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_13%,black_87%,transparent)]`}
       aria-label="Créditos"
     >
-      <div ref={roll} className={`${reduce ? 'relative py-[30vh]' : 'absolute inset-x-0 top-0 will-change-transform'} px-5 sm:px-10`}>
+      <div ref={roll} className="absolute inset-x-0 top-0 px-5 will-change-transform sm:px-10">
         <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* Apertura */}
           <div ref={intro} data-focus className={`flex w-full flex-col items-center ${focusCls}`}>
@@ -1397,7 +1396,7 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
           <div ref={fin} data-focus className={`mt-[42vh] flex flex-col items-center ${focusCls}`}>
             <div className="relative grid place-items-center">
               <div aria-hidden className="absolute h-60 w-60 animate-spin-slow rounded-full opacity-80 sm:h-80 sm:w-80" style={RAYS} />
-              {done && !reduce && <Burst key={run} count={48} radius={300} />}
+              {done && <Burst key={run} count={48} radius={300} />}
               <motion.img
                 src={copaUrl}
                 alt=""
@@ -1406,7 +1405,7 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
                 height={900}
                 decoding="async"
                 className="relative h-28 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-36"
-                animate={done && !reduce ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                animate={done ? { scale: [1, 1.12, 1] } : { scale: 1 }}
                 transition={{ duration: 0.9, ease }}
               />
             </div>
@@ -1414,7 +1413,7 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
               <span className="text-silver block">Gracias por</span>
               <motion.span
                 className="text-neon-gradient text-glow block"
-                animate={done && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                animate={done ? { scale: [1, 1.08, 1] } : { scale: 1 }}
                 transition={{ duration: 0.9, ease, delay: 0.05 }}
               >
                 este {settings.event_year}
@@ -1425,11 +1424,9 @@ function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; on
               className={`mt-8 flex flex-wrap justify-center gap-3 transition-opacity duration-700 ${done ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
               aria-hidden={!done}
             >
-              {!reduce && (
-                <button onClick={() => setRun((n) => n + 1)} className="btn-subtle" tabIndex={done ? 0 : -1}>
-                  <RotateCcw className="h-4 w-4" /> Ver de nuevo
-                </button>
-              )}
+              <button onClick={() => setRun((n) => n + 1)} className="btn-subtle" tabIndex={done ? 0 : -1}>
+                <RotateCcw className="h-4 w-4" /> Ver de nuevo
+              </button>
               <button onClick={onRestart} className="btn-subtle" tabIndex={done ? 0 : -1}>
                 Volver a empezar
               </button>

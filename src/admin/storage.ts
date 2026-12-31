@@ -15,11 +15,11 @@ export function validateFile(file: File, kind: 'image' | 'video'): string | null
   return null;
 }
 
-/** Sube un archivo al bucket público "media" y devuelve su URL pública. `tag` se agrega al nombre del archivo. */
-export async function uploadMedia(file: File, folder: 'avatars' | 'thumbnails' | 'videos' | 'organizer', tag?: string): Promise<string> {
+/** Sube un archivo al bucket público "media" y devuelve su URL pública. */
+export async function uploadMedia(file: File, folder: 'avatars' | 'thumbnails' | 'videos' | 'organizer'): Promise<string> {
   if (!supabase) throw new Error('Supabase no está configurado.');
   const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const path = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}${tag ? `-${tag.replace(/[^a-z0-9]/g, '')}` : ''}.${ext}`;
+  const path = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
     cacheControl: '31536000',
     contentType: file.type,

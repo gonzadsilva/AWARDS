@@ -30,13 +30,14 @@
     scrollbar-width: thin;
     scrollbar-color: #2f342f transparent;
   }
+  /* Reducir movimiento: se respeta en todo el sitio menos en la presentación (es un show para el stream). */
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
-    *,
-    *::before,
-    *::after {
+    html:not(.modo-presentacion) *,
+    html:not(.modo-presentacion) *::before,
+    html:not(.modo-presentacion) *::after {
       animation-duration: 0.001ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
@@ -177,8 +178,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .glint::before,
-    .glint::after {
+    html:not(.modo-presentacion) .glint::before,
+    html:not(.modo-presentacion) .glint::after {
       animation: none;
       opacity: 0;
     }

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Globe, LayoutGrid, Maximize, Minimize, Radio, RotateCcw, X } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import SlideView from '../components/presentation/Slides';
@@ -79,6 +79,21 @@ function nextLabel(cur: Slide, next: Slide | undefined) {
  * No muestra votos.
  */
 export default function Presentation() {
+  // La presentación es un show para el stream: las animaciones van siempre, aunque la compu
+  // que la maneja tenga activado "reducir movimiento" (efectos de animación apagados en Windows).
+  // El resto del sitio sí respeta esa preferencia (ver index.css).
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('modo-presentacion');
+    return () => document.documentElement.classList.remove('modo-presentacion');
+  }, []);
+  return (
+    <MotionConfig reducedMotion="never">
+      <PresentationView />
+    </MotionConfig>
+  );
+}
+
+function PresentationView() {
   const { loading, error, reload, previewMode, settings, categories, nomineesByCategory, nomineeById, winners } = useData();
   const canPublish = !previewMode && !!supabase;
   const navigate = useNavigate();
@@ -398,7 +413,7 @@ export default function Presentation() {
           className={`absolute inset-0 transition-opacity duration-700 ${gold ? 'opacity-100' : 'opacity-0'} bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(255,255,255,.12),transparent_65%)]`}
         />
         <div className="absolute inset-0 bg-grid opacity-40 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_45%,black,transparent)]" />
-        <Particles density={0.5} />
+        <Particles density={0.5} always />
         <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-abyss to-transparent" />
       </div>
 
