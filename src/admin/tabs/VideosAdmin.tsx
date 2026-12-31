@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Film, ImageIcon, Loader2, Plus, Sparkles, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Nominee } from '../../lib/types';
@@ -22,6 +22,15 @@ export default function VideosAdmin() {
   const [editing, setEditing] = useState<{ draft: NomineeDraft; focusVideo: boolean } | null>(null);
   const [gen, setGen] = useState<{ done: number; total: number; current: string } | null>(null);
   const [genErrors, setGenErrors] = useState<string[]>([]);
+  // Mientras se generan, si la pestaña queda oculta el navegador frena los videos: se avisa.
+  const [tabHidden, setTabHidden] = useState(false);
+  useEffect(() => {
+    if (!gen) return;
+    const on = () => setTabHidden(document.hidden);
+    on();
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [gen]);
 
   // Videos subidos como archivo (MP4): a esos se les puede sacar un cuadro como miniatura.
   // (Los de YouTube ya traen la suya; los de Twitch no se pueden leer desde acá.)
@@ -155,7 +164,7 @@ export default function VideosAdmin() {
             </p>
             <p className="mt-1 text-sm text-snow/55">
               {gen
-                ? `Generando ${gen.done + 1} de ${gen.total} · ${gen.current}`
+                ? `Generando ${gen.done + 1} de ${gen.total} · ${gen.current}${tabHidden ? ' · En pausa hasta que vuelvas a esta pestaña' : ' · No cambies de pestaña hasta que termine'}`
                 : missingThumbs.length
                   ? `${missingThumbs.length} ${missingThumbs.length === 1 ? 'video MP4 no tiene' : 'videos MP4 no tienen'} miniatura. Se saca un cuadro de cada clip y se usa en el home, en la terna y en la presentación.`
                   : 'Todos los videos MP4 tienen miniatura. Para cambiar una, usá el botón de imagen de cada video.'}

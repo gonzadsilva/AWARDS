@@ -10,20 +10,42 @@ import { uploadMedia } from './storage';
 const AUTO_TAG = 'auto';
 export const isAutoThumbnail = (url: string | null | undefined) => !!url && /-auto\.(webp|jpe?g)(\?|$)/i.test(url);
 
-function waitFor(el: HTMLVideoElement, event: string, ms = 30000) {
+const MEDIA_ERRORS: Record<number, string> = {
+  1: 'Se canceló la carga del video.',
+  2: 'Falló la descarga del video (problema de red).',
+  3: 'El navegador no pudo decodificar el video.',
+  4: 'El formato del video no es compatible con este navegador.',
+};
+
+/** Espera a que el video tenga al menos `state` (readyState) o a que dispare `event`. */
+function waitFor(v: HTMLVideoElement, event: string, ms: number, ready?: number) {
   return new Promise<void>((resolve, reject) => {
+    if (ready !== undefined && v.readyState >= ready) return resolve();
     const timer = window.setTimeout(() => done(new Error('El video tardó demasiado en cargar.')), ms);
     const ok = () => done();
-    const fail = () => done(new Error('No se pudo leer el video.'));
+    const fail = () => done(new Error(MEDIA_ERRORS[v.error?.code ?? 0] ?? 'No se pudo leer el video.'));
     function done(err?: Error) {
       window.clearTimeout(timer);
-      el.removeEventListener(event, ok);
-      el.removeEventListener('error', fail);
+      v.removeEventListener(event, ok);
+      v.removeEventListener('error', fail);
       if (err) reject(err);
       else resolve();
     }
-    el.addEventListener(event, ok, { once: true });
-    el.addEventListener('error', fail, { once: true });
+    v.addEventListener(event, ok);
+    v.addEventListener('error', fail);
+  });
+}
+
+/** Los navegadores frenan la carga de videos en pestañas ocultas: se espera a que vuelva a verse. */
+function whenVisible() {
+  if (!document.hidden) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const on = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', on);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', on);
   });
 }
 
@@ -55,20 +77,28 @@ function toBlob(c: HTMLCanvasElement) {
   );
 }
 
-/**
- * Saca un cuadro representativo de un video (archivo local o URL pública con CORS).
- * Prueba cerca de un tercio del clip y, si el cuadro sale negro, otros momentos.
- */
-export async function captureFrame(src: string | File, maxSide = 720): Promise<Blob> {
-  const objectUrl = typeof src === 'string' ? null : URL.createObjectURL(src);
+/** Saca el cuadro desde una dirección (URL pública con CORS o blob: local). */
+async function captureFrom(src: string, maxSide: number): Promise<Blob> {
   const v = document.createElement('video');
-  v.crossOrigin = 'anonymous';
+  if (!src.startsWith('blob:')) v.crossOrigin = 'anonymous';
   v.muted = true;
+  v.defaultMuted = true;
   v.playsInline = true;
+  v.setAttribute('playsinline', '');
   v.preload = 'auto';
-  v.src = objectUrl ?? (src as string);
+  // En la página (invisible): algunos navegadores no cargan videos que no están en el documento.
+  v.style.cssText = 'position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+  document.body.appendChild(v);
+  v.src = src;
+  v.load();
+  // Celulares y modo ahorro de datos: no cargan nada hasta reproducir. Un play en silencio lo destraba.
+  const kick = window.setTimeout(() => {
+    if (v.readyState < 1) v.play().then(() => v.pause()).catch(() => undefined);
+  }, 1500);
   try {
-    await waitFor(v, 'loadeddata');
+    await waitFor(v, 'loadedmetadata', 25000, 1);
+    window.clearTimeout(kick);
+    if (!v.paused) v.pause();
     const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
     const w = v.videoWidth;
     const h = v.videoHeight;
@@ -83,9 +113,11 @@ export async function captureFrame(src: string | File, maxSide = 720): Promise<B
     let best: { blob: Blob; light: number } | null = null;
     for (const f of [0.33, 0.5, 0.2, 0.7]) {
       if (dur) {
+        const seeked = waitFor(v, 'seeked', 25000);
         v.currentTime = Math.min(Math.max(dur * f, 0.1), Math.max(0.1, dur - 0.1));
-        await waitFor(v, 'seeked');
+        await seeked;
       }
+      await waitFor(v, 'loadeddata', 10000, 2);
       ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
       let light: number;
       try {
@@ -98,9 +130,48 @@ export async function captureFrame(src: string | File, maxSide = 720): Promise<B
     }
     return best!.blob;
   } finally {
+    window.clearTimeout(kick);
+    v.pause();
     v.removeAttribute('src');
     v.load();
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    v.remove();
+  }
+}
+
+/**
+ * Saca un cuadro representativo de un video (archivo local o URL pública).
+ * Prueba cerca de un tercio del clip y, si el cuadro sale negro, otros momentos.
+ * Si el navegador no carga el video desde su dirección, lo descarga entero y lo lee desde la memoria.
+ */
+export async function captureFrame(src: string | File, maxSide = 720): Promise<Blob> {
+  await whenVisible();
+  if (typeof src !== 'string') {
+    const local = URL.createObjectURL(src);
+    try {
+      return await captureFrom(local, maxSide);
+    } finally {
+      URL.revokeObjectURL(local);
+    }
+  }
+  try {
+    return await captureFrom(src, maxSide);
+  } catch (first) {
+    if ((first as Error).message.includes('no permite sacarle cuadros')) throw first;
+    await whenVisible();
+    let blob: Blob;
+    try {
+      const r = await fetch(src);
+      if (!r.ok) throw new Error(`El servidor respondió ${r.status}.`);
+      blob = await r.blob();
+    } catch (e) {
+      throw new Error(`${(first as Error).message} Tampoco se pudo descargar: ${(e as Error).message}`);
+    }
+    const local = URL.createObjectURL(blob);
+    try {
+      return await captureFrom(local, maxSide);
+    } finally {
+      URL.revokeObjectURL(local);
+    }
   }
 }
 
