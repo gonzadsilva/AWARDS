@@ -38,8 +38,10 @@ export async function signPass(secret, voterHash, exp) {
 
 export async function handle(req, env, fetchImpl = fetch) {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
-  const turnstileSecret = env?.TURNSTILE_SECRET_KEY;
-  const passSecret = env?.VOTE_PASS_SECRET;
+  // Tolera espacios, saltos de línea o comillas que se cuelan al pegar el valor en el panel del hosting.
+  const clean = (v) => (typeof v === 'string' ? v.trim().replace(/^(["'])(.*)\1$/s, '$2').trim() : '');
+  const turnstileSecret = clean(env?.TURNSTILE_SECRET_KEY);
+  const passSecret = clean(env?.VOTE_PASS_SECRET);
   if (!turnstileSecret || !passSecret) return json(503, { error: 'not_configured' });
 
   let body;
