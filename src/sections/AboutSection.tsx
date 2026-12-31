@@ -1,7 +1,7 @@
 import { Crown } from 'lucide-react';
 import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Avatar from '../components/ui/Avatar';
-import Trophy from '../components/fx/Trophy';
+import copaUrl from '../assets/copa.webp';
 import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
 import { DEVELOPER_NAME } from '../lib/credits';
 import { useData } from '../context/DataContext';
@@ -42,7 +42,16 @@ export default function AboutSection() {
           <FadeIn delay={0.15}>
             <div className="relative overflow-hidden rounded-3xl border border-neon/25 bg-gradient-to-br from-forest/35 via-graphite to-abyss p-8 shadow-neon sm:p-10">
               <div className="absolute inset-0 bg-grid opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-              <Trophy className="absolute -bottom-6 -right-6 h-56 w-48 opacity-20" glow={false} />
+              <img
+                src={copaUrl}
+                alt=""
+                aria-hidden
+                width={720}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                className="pointer-events-none absolute -bottom-6 -right-4 h-60 w-auto opacity-20"
+              />
               <div className="relative">
                 <span className="chip border-neon/40 bg-neon/10 text-neon">
                   <Crown className="h-3 w-3" /> Organizado por

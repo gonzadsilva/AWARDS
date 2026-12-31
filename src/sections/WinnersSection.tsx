@@ -190,9 +190,9 @@ export default function WinnersSection() {
                   >
                     <Trophy variant="gold" glow={false} className="absolute -bottom-4 -right-2 h-32 w-28 opacity-15" />
                     <Avatar name={item.nominee.name} src={item.nominee.avatar_url} size="lg" gold />
-                    <div className="relative min-w-0">
+                    <div className="relative min-w-0 flex-1">
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold/80">{c.name}</p>
-                      <p className="mt-2 break-words font-display text-xl font-black uppercase leading-tight text-gold-gradient">{item.nominee.name}</p>
+                      <p className="mt-2 font-display text-xl font-black uppercase leading-tight text-gold-gradient [overflow-wrap:anywhere]">{item.nominee.name}</p>
                       {(item.second || item.third) && (
                         <p className="mt-2 text-xs text-snow/55">
                           {item.second && (

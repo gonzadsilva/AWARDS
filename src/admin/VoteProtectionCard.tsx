@@ -10,7 +10,7 @@ type Status = { ready: boolean; required: boolean } | 'missing' | null;
 /**
  * Protección anti-bots de la votación (Cloudflare Turnstile).
  * Para activarla sin riesgo: primero se prueba que todo esté bien configurado
- * (clave pública en el sitio, claves en Netlify, secreto en la base) y recién
+ * (clave pública en el sitio, claves en el hosting, secreto en la base) y recién
  * ahí se puede exigir la verificación para votar.
  */
 export default function VoteProtectionCard() {
@@ -41,16 +41,16 @@ export default function VoteProtectionCard() {
       const pass = await getVotePass(boxRef.current, token);
       const { data, error } = await supabase.rpc('admin_check_vote_pass', { p_pass: pass, p_voter_token: token });
       if (error) throw error;
-      if (data !== true) throw new Error('La base no reconoce el pase: VOTE_PASS_SECRET en Netlify no coincide con el de supabase/10_antibots.sql.');
+      if (data !== true) throw new Error('La base no reconoce el pase: VOTE_PASS_SECRET del hosting (Netlify o Cloudflare) no coincide con el de supabase/10_antibots.sql.');
       setTest('ok');
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setTest('fail');
       setTestError(
         /vote-pass 503/.test(msg)
-          ? 'Faltan TURNSTILE_SECRET_KEY o VOTE_PASS_SECRET en las variables de entorno de Netlify (y volver a publicar).'
+          ? 'Faltan TURNSTILE_SECRET_KEY o VOTE_PASS_SECRET en las variables del hosting (Netlify o Cloudflare Pages): cargalas y volvé a publicar.'
           : /vote-pass 404/.test(msg)
-            ? 'La función de Netlify no está disponible (solo funciona en el sitio publicado en Netlify).'
+            ? 'La función /api/vote-pass no está disponible (solo funciona en el sitio publicado en Netlify o Cloudflare Pages).'
             : /vote-pass 403/.test(msg)
               ? 'Cloudflare rechazó la verificación: revisá que TURNSTILE_SECRET_KEY corresponda a la clave del sitio.'
               : msg,
@@ -83,7 +83,7 @@ export default function VoteProtectionCard() {
   const steps: Array<[boolean, string]> = [
     [turnstileEnabled, 'Clave pública de Turnstile en el sitio (VITE_TURNSTILE_SITE_KEY en netlify.toml)'],
     [dbReady, 'supabase/10_antibots.sql ejecutado'],
-    [test === 'ok', 'Prueba completa: Netlify + Cloudflare + base de datos'],
+    [test === 'ok', 'Prueba completa: servidor + Turnstile + base de datos'],
   ];
 
   return (

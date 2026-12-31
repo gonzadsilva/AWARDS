@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Clapperboard, Crown, ShieldCheck } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ChevronRight, Clapperboard, Crown, Pause, RotateCcw, ShieldCheck } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { DemoBadge } from '../ui/Bits';
 import BrandLogo, { LOGO_URL } from '../BrandLogo';
@@ -13,19 +13,21 @@ import { CategoryIcon } from '../../lib/icons';
 import { KIND_INFO } from '../../lib/categoryKinds';
 import { autoThumbnail } from '../../lib/video';
 import { pad2, type Slide } from '../../lib/presentation';
-import { DEVELOPER_NAME } from '../../lib/credits';
+import { OUTRO_COMMUNITY, OUTRO_ROLES } from '../../lib/credits';
+import copaUrl from '../../assets/copa.webp';
 import { drumroll, hit, impact, stopRoll } from '../../lib/presentationSfx';
 import type { Category, EventSettings, Nominee } from '../../lib/types';
+import { fitName, longestWord } from '../../lib/fitText';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /** Título que entra palabra por palabra, desde abajo. */
-function RevealTitle({ text, className, delay = 0 }: { text: string; className: string; delay?: number }) {
+function RevealTitle({ text, className, delay = 0, style }: { text: string; className: string; delay?: number; style?: CSSProperties }) {
   const words = text.trim().split(/\s+/);
   return (
-    <h2 className={className} aria-label={text}>
+    <h2 className={`${className} [overflow-wrap:anywhere]`} style={style} aria-label={text}>
       {words.map((w, i) => (
-        <span key={i} className="-mx-[0.12em] -mb-[0.12em] inline-block overflow-hidden px-[0.12em] pb-[0.2em] align-bottom" aria-hidden>
+        <span key={i} className="-mx-[0.12em] -mb-[0.12em] -mt-[0.18em] inline-block overflow-hidden px-[0.12em] pb-[0.2em] pt-[0.18em] align-bottom" aria-hidden>
           <motion.span
             className="inline-block"
             initial={{ y: '105%' }}
@@ -251,7 +253,9 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
               <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(81,154,94,.35),transparent_68%)]" />
               <Avatar name={nominee.name} src={nominee.avatar_url} ring className="!h-24 !w-24 !text-3xl sm:!h-32 sm:!w-32 sm:!text-4xl" />
             </motion.div>
-            <RevealTitle text={nominee.name} delay={0.25} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} />
+            <div className="w-full min-w-0 [container-type:inline-size] lg:flex-1">
+              <RevealTitle text={nominee.name} delay={0.25} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} style={fitName(nominee.name, 'clamp(2rem,4.6vw,4.5rem)', undefined, 3)} />
+            </div>
           </div>
           {nominee.is_demo && <DemoBadge className="mt-3" />}
         </div>
@@ -273,8 +277,8 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
       <div className="relative grid w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.55fr_1fr] lg:gap-12">
         <div className="relative lg:order-2">
           <NomineeHeader category={category} number={number} index={index} count={count} center={false} />
-          <div className="mt-5 text-center lg:text-left">
-            <RevealTitle text={nominee.name} delay={0.15} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} />
+          <div className="mt-5 text-center [container-type:inline-size] lg:text-left">
+            <RevealTitle text={nominee.name} delay={0.15} className={`${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`} style={fitName(nominee.name, 'clamp(2rem,4.6vw,4.5rem)', undefined, 3)} />
             {nominee.is_demo && <DemoBadge className="mt-3" />}
           </div>
         </div>
@@ -300,7 +304,7 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
 
   return (
     <div className="relative flex w-full flex-col items-center text-center">
-      <div className="relative flex flex-col items-center">
+      <div className="relative flex w-full flex-col items-center">
         <NomineeHeader category={category} number={number} index={index} count={count} center />
         <motion.div
           className="relative mt-8"
@@ -316,7 +320,9 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
             className="!h-36 !w-36 !text-4xl sm:!h-52 sm:!w-52 sm:!text-6xl"
           />
         </motion.div>
-        <RevealTitle text={nominee.name} delay={0.3} className={`${nameCls} mt-8 max-w-5xl text-[clamp(2.4rem,7vw,6.5rem)]`} />
+        <div className="mt-8 w-full max-w-5xl [container-type:inline-size]">
+          <RevealTitle text={nominee.name} delay={0.3} className={`${nameCls} text-[clamp(2.4rem,7vw,6.5rem)]`} style={fitName(nominee.name, 'clamp(2.4rem,7vw,6.5rem)', undefined, 2)} />
+        </div>
         {nominee.is_demo && <DemoBadge className="mt-3" />}
       </div>
     </div>
@@ -377,8 +383,13 @@ function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; ca
             />
           </div>
         )}
-        <div className={`px-3 pb-3 text-center ${isClip ? 'pt-2.5' : 'pt-3'}`}>
-          <p className="line-clamp-2 font-display text-xs font-bold uppercase leading-tight tracking-tight sm:text-sm">{nominee.name}</p>
+        <div className={`px-3 pb-3 text-center [container-type:inline-size] ${isClip ? 'pt-2.5' : 'pt-3'}`}>
+          <p
+            className="line-clamp-2 font-display text-xs font-bold uppercase leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-sm"
+            style={longestWord(nominee.name) > 8 ? fitName(nominee.name, '0.875rem', '0.7rem') : undefined}
+          >
+            {nominee.name}
+          </p>
         </div>
       </div>
     </motion.li>
@@ -536,10 +547,18 @@ function WinnerHero({
   third?: Nominee | null;
 }) {
   const thumb = category.kind === 'clip' ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
-  const letters = Array.from(nominee.name);
-  const mid = (letters.length - 1) / 2;
+  // letras agrupadas por palabra: así el renglón se corta entre palabras y no en medio de una
+  let count = 0;
+  const words = nominee.name
+    .trim()
+    .split(/\s+/)
+    .map((w) => Array.from(w).map((ch) => ({ ch, i: count++ })));
+  const mid = (count - 1) / 2;
   const nameCls =
-    'flex max-w-6xl flex-wrap justify-center font-display text-[clamp(2.6rem,8vw,7.5rem)] font-black uppercase leading-[0.95] tracking-tight';
+    'flex flex-wrap justify-center gap-x-[0.28em] font-display text-[clamp(2.6rem,8vw,7.5rem)] font-black uppercase leading-[0.95] tracking-tight';
+  const nameStyle = fitName(nominee.name, 'clamp(2.6rem,8vw,7.5rem)', '1.5rem', 2);
+  // una palabra que ni con la letra al mínimo entra, se parte entre letras
+  const wordCls = 'inline-flex max-w-full flex-wrap justify-center';
   const nameDone = 0.75 + (mid + 1) * 0.06 + 0.5;
 
   return (
@@ -595,33 +614,41 @@ function WinnerHero({
       </div>
 
       {/* nombre: cromo 3D, se arma desde el centro */}
-      <div className="relative mt-8" style={{ perspective: 900 }}>
-        <h2 className={`platinum-3d ${nameCls}`} aria-label={nominee.name}>
-          {letters.map((ch, i) => (
-            <motion.span
-              key={i}
-              aria-hidden
-              className="text-platinum inline-block"
-              style={{ transformOrigin: '50% 100%' }}
-              initial={{ opacity: 0, rotateX: -100, y: '-0.4em', scale: 1.4, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1, filter: 'blur(0px)' }}
-              transition={{ delay: 0.75 + Math.abs(i - mid) * 0.06, type: 'spring', stiffness: 170, damping: 15 }}
-            >
-              {ch === ' ' ? '\u00A0' : ch}
-            </motion.span>
+      <div className="relative mt-8 w-full max-w-6xl [container-type:inline-size]" style={{ perspective: 900 }}>
+        <h2 className={`platinum-3d ${nameCls}`} style={nameStyle} aria-label={nominee.name}>
+          {words.map((w, wi) => (
+            <span key={wi} className={wordCls} aria-hidden>
+              {w.map(({ ch, i }) => (
+                <motion.span
+                  key={i}
+                  className="text-platinum inline-block"
+                  style={{ transformOrigin: '50% 100%' }}
+                  initial={{ opacity: 0, rotateX: -100, y: '-0.4em', scale: 1.4, filter: 'blur(10px)' }}
+                  animate={{ opacity: 1, rotateX: 0, y: 0, scale: 1, filter: 'blur(0px)' }}
+                  transition={{ delay: 0.75 + Math.abs(i - mid) * 0.06, type: 'spring', stiffness: 170, damping: 15 }}
+                >
+                  {ch}
+                </motion.span>
+              ))}
+            </span>
           ))}
         </h2>
         {/* destello que recorre el nombre */}
         <motion.div
           aria-hidden
           className={`text-shine pointer-events-none absolute inset-0 ${nameCls}`}
+          style={nameStyle}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: nameDone }}
         >
-          {letters.map((ch, i) => (
-            <span key={i} className="inline-block">
-              {ch === ' ' ? '\u00A0' : ch}
+          {words.map((w, wi) => (
+            <span key={wi} className={wordCls}>
+              {w.map(({ ch, i }) => (
+                <span key={i} className="inline-block">
+                  {ch}
+                </span>
+              ))}
             </span>
           ))}
         </motion.div>
@@ -729,7 +756,7 @@ function PodiumColumn({
           {revealed && nominee ? (
             <motion.div
               key="who"
-              className="relative flex flex-col items-center"
+              className="relative flex w-full flex-col items-center"
               initial={{ opacity: 0, y: 50, scale: 0.6 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 30, scale: 0.8 }}
@@ -739,7 +766,14 @@ function PodiumColumn({
                 <Burst count={30} radius={150} />
                 <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-16 !w-16 !text-lg !ring-2 !ring-white/80 sm:!h-24 sm:!w-24 sm:!text-2xl" />
               </div>
-              <p className="mt-3 line-clamp-2 font-display text-sm font-black uppercase leading-tight tracking-tight sm:text-2xl">{nominee.name}</p>
+              <div className="mt-3 w-full text-center [container-type:inline-size]">
+                <p
+                  className="line-clamp-2 font-display text-sm font-black uppercase leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-2xl"
+                  style={longestWord(nominee.name) > 8 ? fitName(nominee.name, '1.5rem', '0.7rem') : undefined}
+                >
+                  {nominee.name}
+                </p>
+              </div>
               {nominee.stat_value && (
                 <p className="mt-1 font-display text-xs font-extrabold text-neon sm:text-base">
                   {nominee.stat_value}
@@ -1128,38 +1162,187 @@ function ModsSlide({ category, mods }: { category: Category; mods: Nominee[] }) 
   );
 }
 
-/* ───────────────────────────── Cierre ───────────────────────────── */
+/* ───────────────────────────── Cierre: outro con créditos ───────────────────────────── */
 
+/**
+ * Outro estilo créditos de película: arranca con la copa y "¡Gracias por acompañarnos!"
+ * en el centro, después suben los créditos y el agradecimiento a la comunidad, y termina
+ * con "Gracias por este año" quieto en el centro. Un clic pausa / reanuda.
+ * Con "reducir movimiento" activado no se desplaza solo: se puede recorrer con la rueda.
+ */
 function EndSlide({ settings, onRestart, onExit }: { settings: EventSettings; onRestart: () => void; onExit: () => void }) {
+  const reduce = !!useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const roll = useRef<HTMLDivElement>(null);
+  const intro = useRef<HTMLDivElement>(null);
+  const fin = useRef<HTMLDivElement>(null);
+  const paused = useRef(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [done, setDone] = useState(reduce);
+  const [run, setRun] = useState(0);
+
+  useLayoutEffect(() => {
+    const b = box.current, r = roll.current, i = intro.current, f = fin.current;
+    if (reduce || !b || !r || !i || !f) return;
+    setDone(false);
+    paused.current = false;
+    setIsPaused(false);
+    // Posición que deja un bloque en el centro de la pantalla (se recalcula en cada cuadro: sigue
+    // funcionando si cambia el tamaño de la ventana o se cargan las fuentes).
+    const center = (el: HTMLElement) => b.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2);
+    let y = center(i);
+    let hold = 3.5; // segundos con el agradecimiento quieto antes de que suban los créditos
+    let last = performance.now();
+    let raf = 0;
+    const place = () => {
+      r.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+    };
+    const tick = (t: number) => {
+      const dt = Math.min(0.1, (t - last) / 1000);
+      last = t;
+      if (!paused.current) {
+        if (hold > 0) {
+          hold -= dt;
+          y = center(i);
+        } else {
+          y -= Math.max(40, b.clientHeight * 0.075) * dt;
+        }
+      }
+      const end = center(f);
+      if (y <= end) {
+        y = end;
+        place();
+        setDone(true);
+        return;
+      }
+      place();
+      raf = requestAnimationFrame(tick);
+    };
+    place();
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduce, run]);
+
+  const togglePause = () => {
+    if (reduce || done) return;
+    paused.current = !paused.current;
+    setIsPaused(paused.current);
+  };
+
+  const role = 'font-display text-[11px] font-bold uppercase tracking-[0.32em] text-neon sm:text-xs';
+  const big = 'font-display text-[clamp(1.75rem,4vw,3.25rem)] font-black leading-tight tracking-tight text-snow [overflow-wrap:anywhere]';
+
   return (
-    <div className="relative flex flex-col items-center text-center">
-      <motion.div initial={{ opacity: 0, y: 30, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease }}>
-        <div className="animate-floaty">
-          <Trophy className="h-36 w-28 sm:h-48 sm:w-40" />
+    <div
+      ref={box}
+      onClick={togglePause}
+      className={`absolute inset-0 ${reduce ? 'overflow-y-auto' : 'overflow-hidden'} [mask-image:linear-gradient(to_bottom,transparent,black_13%,black_87%,transparent)]`}
+      aria-label="Créditos"
+    >
+      <div ref={roll} className={`${reduce ? 'relative py-[30vh]' : 'absolute inset-x-0 top-0 will-change-transform'} px-5 sm:px-10`}>
+        <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
+          {/* Apertura */}
+          <div ref={intro} className="flex w-full flex-col items-center">
+            <motion.div initial={{ opacity: 0, y: 30, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease }}>
+              <img
+                src={copaUrl}
+                alt="Copa de los premios"
+                width={720}
+                height={900}
+                decoding="async"
+                className="h-44 w-auto drop-shadow-[0_0_26px_rgba(81,154,94,.45)] sm:h-60"
+              />
+            </motion.div>
+            <div className="mt-8">
+              <Eyebrow delay={0.2}>
+                {settings.event_name} {settings.event_year}
+              </Eyebrow>
+            </div>
+            <div className="mt-4 w-full max-w-5xl [container-type:inline-size]">
+              <RevealTitle
+                text="¡Gracias por acompañarnos!"
+                delay={0.3}
+                style={fitName('¡Gracias por acompañarnos!', 'clamp(2.4rem,7vw,6.5rem)', '1.5rem', 3)}
+                className="text-balance font-display text-[clamp(2.4rem,7vw,6.5rem)] font-black uppercase leading-[0.95] tracking-[-0.02em]"
+              />
+            </div>
+          </div>
+
+          {/* Créditos */}
+          <div className="mt-[38vh] flex flex-col items-center gap-16 sm:gap-20">
+            {OUTRO_ROLES.map((r) => (
+              <div key={r.role} className="flex flex-col items-center">
+                <p className={role}>{r.role}</p>
+                <div className="mt-3 flex flex-col items-center gap-1">
+                  {r.names.map((n) => (
+                    <p key={n} className={big}>
+                      {n}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Comunidad */}
+          {OUTRO_COMMUNITY.length > 0 && (
+            <div className="mt-28 flex w-full flex-col items-center sm:mt-36">
+              <p className={role}>Comunidad</p>
+              <h3 className="mt-3 font-display text-[clamp(2.4rem,6.5vw,5.5rem)] font-black uppercase leading-[0.95] tracking-tight">
+                <span className="text-neon-gradient">Gracias, viewers</span>
+              </h3>
+              <p className="mt-4 max-w-xl text-sm text-snow/55 sm:text-base">A cada uno de los que estuvieron en el chat y bancaron el canal todo el año.</p>
+              <ul className="mt-12 grid w-full grid-cols-2 gap-x-3 gap-y-4 max-[359px]:grid-cols-1 sm:grid-cols-3 sm:gap-x-10 sm:gap-y-5">
+                {OUTRO_COMMUNITY.map((n, i) => (
+                  <li key={`${n}-${i}`} className="min-w-0 [container-type:inline-size]">
+                    {/* El tamaño se achica para que hasta el nombre más largo entre en su columna. */}
+                    <span
+                      className="block font-display font-bold leading-snug text-snow/85 [overflow-wrap:anywhere]"
+                      style={fitName(n, 'clamp(1rem,2.2vw,1.5rem)', '0.6rem')}
+                    >
+                      {n}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Final: queda quieto en el centro */}
+          <div ref={fin} className="mt-[42vh] flex flex-col items-center">
+            <img src={copaUrl} alt="" aria-hidden width={720} height={900} decoding="async" className="h-28 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-36" />
+            <h2 className="mt-6 font-display text-[clamp(2.6rem,8vw,7rem)] font-black uppercase leading-[0.9] tracking-[-0.02em]">
+              <span className="text-silver block">Gracias por</span>
+              <span className="text-neon-gradient text-glow block">este {settings.event_year}</span>
+            </h2>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`mt-8 flex flex-wrap justify-center gap-3 transition-opacity duration-700 ${done ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+              aria-hidden={!done}
+            >
+              {!reduce && (
+                <button onClick={() => setRun((n) => n + 1)} className="btn-subtle" tabIndex={done ? 0 : -1}>
+                  <RotateCcw className="h-4 w-4" /> Ver de nuevo
+                </button>
+              )}
+              <button onClick={onRestart} className="btn-subtle" tabIndex={done ? 0 : -1}>
+                Volver a empezar
+              </button>
+              <button onClick={onExit} className="btn-neon" tabIndex={done ? 0 : -1}>
+                Salir
+              </button>
+            </div>
+          </div>
         </div>
-      </motion.div>
-      <div className="mt-8">
-        <Eyebrow delay={0.2}>
-          {settings.event_name} {settings.event_year}
-        </Eyebrow>
       </div>
-      <RevealTitle
-        text="¡Gracias por acompañarnos!"
-        delay={0.3}
-        className="mt-4 max-w-5xl text-balance font-display text-[clamp(2.4rem,7vw,6.5rem)] font-black uppercase leading-[0.95] tracking-[-0.02em]"
-      />
-      <motion.p className="mt-6 text-sm text-snow/50 sm:text-base" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
-        Organiza <span className="font-semibold text-neon">{settings.organizer_name}</span> · Desarrollado por{' '}
-        <span className="font-semibold text-snow/80">{DEVELOPER_NAME}</span>
-      </motion.p>
-      <motion.div className="mt-8 flex flex-wrap justify-center gap-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }}>
-        <button onClick={onRestart} className="btn-subtle">
-          Volver a empezar
-        </button>
-        <button onClick={onExit} className="btn-neon">
-          Salir
-        </button>
-      </motion.div>
+
+      {isPaused && (
+        <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center sm:top-24">
+          <span className="chip border-white/15 bg-black/70 text-snow/70">
+            <Pause className="h-3 w-3" /> En pausa · clic para seguir
+          </span>
+        </div>
+      )}
     </div>
   );
 }

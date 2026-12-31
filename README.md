@@ -101,6 +101,18 @@ El proyecto está listo para **Netlify**. [`netlify.toml`](netlify.toml) ya defi
 
 > Los **Twitch Clips** solo se reproducen en `localhost` o en un dominio con **https** (Twitch exige el dominio del sitio como `parent`, y el código lo completa solo).
 
+### 3.1 Publicar en Cloudflare Pages (alternativa gratis)
+
+El plan gratis de Cloudflare Pages no cobra por tráfico ni por deploy (hasta 500 builds por mes) y su función del servidor admite 100.000 pedidos por día. El mismo repo sirve para los dos sitios: `netlify.toml` sigue siendo la única fuente de las claves públicas y de los headers de seguridad, y el script [`scripts/build-cloudflare.mjs`](scripts/build-cloudflare.mjs) los convierte al formato de Cloudflare (`dist/_headers`). La función anti-bots está en los dos lados con la misma dirección, `/api/vote-pass` (`netlify/functions/` y `functions/api/`, con la lógica compartida en `server/votePass.mjs`).
+
+1. En [Cloudflare](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages → Connect to Git** → elegí el repo y la rama `main`.
+2. Configuración del build: **Framework preset** `None` · **Build command** `npm run build:cf` · **Build output directory** `dist`. El archivo `.node-version` ya fija Node 22.
+3. En el proyecto → **Settings → Variables and Secrets** agregá, con tipo **Secret**: `TURNSTILE_SECRET_KEY` y `VOTE_PASS_SECRET` (los mismos valores que en Netlify; si no tenés el segundo a mano, en Supabase → SQL Editor: `select value from private.app_secrets where key = 'vote_pass_secret';`). Si Cloudflare pasa a ser el sitio principal, sumá también `VITE_SITE_URL` (tipo texto) con la dirección nueva, por ejemplo `https://lukaquuawards.pages.dev`: es la que aparece al compartir el link. Después, **Deployments → Retry deployment** para que se apliquen.
+4. En **Turnstile** → tu widget → **Hostname management**, agregá la dirección nueva (`lukaquuawards.pages.dev` o la que te toque). Sin eso, la verificación anti-bots falla en ese sitio.
+5. Entrá a `https://<tu-proyecto>.pages.dev/admin` → **Gestión de votaciones → Protección anti-bots → Probar configuración**.
+
+> **Cuidado con los créditos de Netlify:** mientras el repo siga conectado a Netlify, cada push también publica ahí y gasta créditos. Si te pasás a Cloudflare, en Netlify → **Project configuration → Build & deploy → Continuous deployment → Stop builds**: el sitio de Netlify queda con la última versión y no se gasta más en deploys.
+
 ---
 
 ## 4. Cómo se administra (sin tocar código)
@@ -140,7 +152,7 @@ Todo se gestiona desde **`/admin`**:
 
 ### Protección anti-bots (Cloudflare Turnstile)
 
-Comprueba que quien vota es una persona y no un programa, casi siempre sin mostrar nada (a veces aparece un recuadro para tocar). No pide datos personales: la función de Netlify recibe el desafío y solo el **hash** del identificador anónimo, y devuelve un pase firmado que vale 2 horas para ese navegador.
+Comprueba que quien vota es una persona y no un programa, casi siempre sin mostrar nada (a veces aparece un recuadro para tocar). No pide datos personales: la función del servidor (`/api/vote-pass`, en Netlify o Cloudflare Pages) recibe el desafío y solo el **hash** del identificador anónimo, y devuelve un pase firmado que vale 2 horas para ese navegador.
 
 1. En [Cloudflare](https://dash.cloudflare.com) (cuenta gratis) → **Turnstile** → **Add widget**: dominio `lukaquuawards.netlify.app`, modo **Managed**. Copiá la **Site Key** (pública) y la **Secret Key** (privada).
 2. Con el sitio nuevo ya publicado y la 09 ejecutada, ejecutá `supabase/10_antibots.sql`. Al final muestra un valor: es `VOTE_PASS_SECRET`.
@@ -165,8 +177,13 @@ supabase/
   08_detalles_y_tweets.sql    Descripción/estadística ocultas hasta el anuncio + tweets
   09_gala_en_vivo.sql         Ganadores publicados desde la presentación + "gala en vivo"
   10_antibots.sql             Verificación anti-bots (Turnstile) en cast_vote
+server/votePass.mjs    Verifica Turnstile y firma el pase anti-bots (lógica compartida)
 netlify/functions/
-  vote-pass.mjs        Verifica Turnstile y firma el pase anti-bots
+  vote-pass.mjs        La publica en Netlify en /api/vote-pass
+functions/api/
+  vote-pass.js         La publica en Cloudflare Pages en /api/vote-pass
+scripts/
+  build-cloudflare.mjs Build para Cloudflare Pages (claves públicas y headers desde netlify.toml)
 public/og.jpg          Imagen que aparece al compartir el link
 src/
   lib/                 Cliente Supabase, tipos, videos (YouTube/Twitch/MP4), identificador anónimo, sonidos, íconos
@@ -177,7 +194,7 @@ src/
   admin/               Panel privado (login, pestañas, formularios, subida de archivos)
 ```
 
-**Comandos:** `npm run dev` (desarrollo) · `npm run build` (verifica tipos y compila a `dist/`) · `npm run preview` (sirve el build).
+**Comandos:** `npm run dev` (desarrollo) · `npm run build` (verifica tipos y compila a `dist/`) · `npm run build:cf` (lo mismo, para Cloudflare Pages) · `npm run preview` (sirve el build).
 
 ---
 

@@ -107,7 +107,7 @@ export default function NomineeCard({
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-neon/10 to-transparent opacity-0 transition group-hover:opacity-100" />
           {nominee.is_demo && <DemoBadge className="absolute right-3 top-3" />}
           <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" ring={highlighted} className="mt-2 transition duration-300 group-hover:scale-105" />
-          <h3 className="mt-5 font-display text-lg font-bold uppercase tracking-tight">{nominee.name}</h3>
+          <h3 className="mt-5 max-w-full font-display text-lg font-bold uppercase tracking-tight [overflow-wrap:anywhere]">{nominee.name}</h3>
           {stat && (
             <div className="mt-3 inline-flex flex-col items-center rounded-xl border border-neon/20 bg-neon/5 px-4 py-2">
               <span className="font-display text-lg font-extrabold text-neon">{stat}</span>

@@ -55,7 +55,7 @@ function slideLabel(s: Slide, total: number) {
     case 'mods':
       return 'Mención especial · Moderadores';
     case 'end':
-      return 'Cierre';
+      return 'Cierre · Créditos';
   }
 }
 
@@ -621,7 +621,7 @@ export default function Presentation() {
                         ? 'Mención especial'
                         : s.type === 'cover'
                           ? settings.event_name
-                          : 'Final de la presentación';
+                          : 'Outro con los créditos';
                   return (
                     <button
                       key={s.key}

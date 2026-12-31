@@ -14,6 +14,7 @@ import { CategoryIcon } from '../lib/icons';
 import { playSound } from '../lib/sound';
 import { lockScroll, unlockScroll } from '../lib/smoothScroll';
 import type { Category, Nominee } from '../lib/types';
+import { fitName, longestWord } from '../lib/fitText';
 
 /** Tiempo que queda a la vista cada ganador en la ceremonia antes de pasar al siguiente. */
 const AUTO_NEXT_MS = 7000;
@@ -91,7 +92,12 @@ export default function WinnerReveal({
   }, [open, autoNext, itemKey]);
 
   if (!category || !nominee) return null;
-  const letters = Array.from(nominee.name);
+  // letras agrupadas por palabra: el renglón se corta entre palabras y no en medio de una
+  let count = 0;
+  const words = nominee.name
+    .trim()
+    .split(/\s+/)
+    .map((w) => Array.from(w).map((ch) => ({ ch, i: count++ })));
 
   return createPortal(
     <AnimatePresence>
@@ -99,7 +105,7 @@ export default function WinnerReveal({
         <motion.div
           ref={scrollRef}
           data-lenis-prevent
-          className="fixed inset-0 z-[90] overflow-y-auto bg-[#0a0b0a]"
+          className="fixed inset-0 z-[90] overflow-y-auto overflow-x-hidden bg-[#0a0b0a]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -235,19 +241,29 @@ export default function WinnerReveal({
                     <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" gold />
                   </motion.div>
 
-                  <h3 className="mt-6 flex flex-wrap justify-center font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-7xl" aria-label={nominee.name}>
-                    {letters.map((ch, i) => (
-                      <motion.span
-                        key={i}
-                        className="text-gold-gradient inline-block"
-                        initial={{ opacity: 0, y: 40, rotateX: -90 }}
-                        animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                        transition={{ delay: 0.5 + i * 0.045, type: 'spring', stiffness: 220, damping: 16 }}
-                      >
-                        {ch === ' ' ? '\u00A0' : ch}
-                      </motion.span>
-                    ))}
-                  </h3>
+                  <div className="mt-6 w-full [container-type:inline-size]">
+                    <h3
+                      className="flex flex-wrap justify-center gap-x-[0.28em] font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-7xl"
+                      style={longestWord(nominee.name) > 8 || nominee.name.length > 16 ? fitName(nominee.name, '4.5rem', '1.25rem', 3) : undefined}
+                      aria-label={nominee.name}
+                    >
+                      {words.map((w, wi) => (
+                        <span key={wi} className="inline-flex max-w-full flex-wrap justify-center" aria-hidden>
+                          {w.map(({ ch, i }) => (
+                            <motion.span
+                              key={i}
+                              className="text-gold-gradient inline-block"
+                              initial={{ opacity: 0, y: 40, rotateX: -90 }}
+                              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                              transition={{ delay: 0.5 + i * 0.045, type: 'spring', stiffness: 220, damping: 16 }}
+                            >
+                              {ch}
+                            </motion.span>
+                          ))}
+                        </span>
+                      ))}
+                    </h3>
+                  </div>
 
                   <motion.p
                     className="mt-5 chip border-gold/40 bg-gold/10 !text-[11px] text-gold"

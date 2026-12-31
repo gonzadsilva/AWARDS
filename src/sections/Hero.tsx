@@ -71,9 +71,9 @@ export default function Hero() {
                 src={copaUrl}
                 alt="Copa de los premios"
                 width={720}
-                height={679}
+                height={900}
                 decoding="async"
-                className="h-44 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-64"
+                className="h-52 w-auto drop-shadow-[0_0_22px_rgba(81,154,94,.45)] sm:h-72"
               />
             </div>
           </motion.div>

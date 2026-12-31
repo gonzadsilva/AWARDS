@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:cf": "node scripts/build-cloudflare.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

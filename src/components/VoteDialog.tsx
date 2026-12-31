@@ -122,9 +122,9 @@ export default function VoteDialog({
             <motion.div key="confirm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }}>
               <Avatar name={nominee.name} src={nominee.avatar_url ?? nominee.thumbnail_url} size="lg" ring className="mx-auto" />
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-snow/50">Confirmá tu voto</p>
-              <h3 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-tight text-neon">{nominee.name}</h3>
+              <h3 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-tight text-neon [overflow-wrap:anywhere]">{nominee.name}</h3>
               <p className="mx-auto mt-3 max-w-xs text-sm text-snow/60">
-                Vas a votar por <strong className="text-snow">{nominee.name}</strong> en esta categoría. Una vez confirmado,{' '}
+                Vas a votar por <strong className="text-snow [overflow-wrap:anywhere]">{nominee.name}</strong> en esta categoría. Una vez confirmado,{' '}
                 <strong className="text-snow">no se puede cambiar</strong>.
               </p>
               <div className="mt-6 grid gap-2">

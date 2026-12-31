@@ -7,7 +7,7 @@ import type { Category, Nominee, Winner } from './types';
  * el podio si lo hay (3° y 2° puesto) y, si ya está definido, la revelación del ganador
  * (la presentación lo publica en la web cuando lo revela).
  * Los datos de la comunidad con un solo nominado no se muestran antes: van directo a la revelación.
- * → agradecimiento a los moderadores → cierre.
+ * → agradecimiento a los moderadores → cierre (outro con los créditos).
  *
  * Cada diapositiva tiene una clave estable (va en la URL, ?s=...) para que al recargar
  * o al actualizarse los datos se siga en el mismo lugar.

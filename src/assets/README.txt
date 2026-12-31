@@ -7,5 +7,5 @@ Recomendado: PNG con fondo transparente, cuadrado o casi cuadrado, de al menos 5
 
 COPA DEL HOME
 -------------
-copa.webp es la copa que se ve en la portada del home (recortada y pasada a WebP desde copa.png).
+copa.webp es la copa del home (portada y "Sobre el evento"), de la outro de la presentación y de las tarjetas para compartir.
 Para cambiarla, reemplazá este archivo por otra imagen con fondo transparente (mismo nombre).

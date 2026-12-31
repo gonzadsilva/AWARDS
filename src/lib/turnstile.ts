@@ -2,7 +2,7 @@
  * Anti-bots de la votación con Cloudflare Turnstile (casi siempre invisible).
  *
  * 1. El navegador resuelve el desafío de Turnstile.
- * 2. La función de Netlify (netlify/functions/vote-pass.mjs) lo verifica con
+ * 2. La función del servidor (/api/vote-pass: server/votePass.mjs) lo verifica con
  *    Cloudflare y devuelve un "pase" firmado, válido 2 horas y atado al
  *    identificador anónimo de este navegador (se envía solo su hash SHA-256).
  * 3. cast_vote() verifica la firma en el servidor.
@@ -14,7 +14,7 @@ const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? '';
 export const turnstileEnabled = SITE_KEY.length > 0;
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const PASS_URL = '/.netlify/functions/vote-pass';
+const PASS_URL = '/api/vote-pass';
 const STORE_KEY = 'lkq_vote_pass';
 const PASS_RE = /^v1\.\d{10,12}\.[0-9a-f]{64}$/;
 
