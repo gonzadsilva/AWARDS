@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, Clapperboard, Crown, Pause, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Crown, Pause, RotateCcw, ShieldCheck } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { DemoBadge } from '../ui/Bits';
 import BrandLogo, { LOGO_URL } from '../BrandLogo';
@@ -8,10 +8,10 @@ import Trophy from '../fx/Trophy';
 import Particles from '../fx/Particles';
 import Burst from '../fx/Burst';
 import VideoPlayer from '../VideoPlayer';
+import ClipThumb from '../ClipThumb';
 import TweetEmbed from '../TweetEmbed';
 import { CategoryIcon } from '../../lib/icons';
 import { KIND_INFO } from '../../lib/categoryKinds';
-import { autoThumbnail } from '../../lib/video';
 import { pad2, type Slide } from '../../lib/presentation';
 import { OUTRO_COMMUNITY, OUTRO_ROLES } from '../../lib/credits';
 import copaUrl from '../../assets/copa.webp';
@@ -231,11 +231,13 @@ function NomineeHeader({ category, number, index, count, center }: { category: C
 /**
  * Un nominado. La descripción y la estadística NO van acá: son el dato con el
  * que compite y se muestran recién al anunciar (podio y ganador).
+ * El clip tampoco, salvo en las ternas de clips (ahí el clip es lo nominado): en las
+ * demás ternas se muestra solo el del ganador, al final (ver WinnerClip).
  * El tweet (p. ej. el twittero del año) sí: es lo que se presenta.
  */
 function NomineeSlide({ category, number, nominee, index, count }: { category: Category; number: number; nominee: Nominee; index: number; count: number }) {
   const tweet = category.kind !== 'clip' && nominee.tweet_url ? nominee.tweet_url : null;
-  const withVideo = !tweet && (category.kind === 'clip' || !!nominee.video_url);
+  const withVideo = !tweet && category.kind === 'clip';
   const nameCls = 'font-display font-black uppercase leading-[0.95] tracking-[-0.02em] text-balance';
 
   if (tweet) {
@@ -345,7 +347,6 @@ const TILE_ANIM: Record<TileState, { opacity: number; scale: number; y: number }
 /** Tarjeta de un nominado dentro de "todos los nominados". */
 function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; category: Category; state: TileState; index: number }) {
   const isClip = category.kind === 'clip';
-  const thumb = isClip ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
   const border =
     state === 'winner'
       ? 'border-gold shadow-gold'
@@ -362,13 +363,7 @@ function NomineeTile({ nominee, category, state, index }: { nominee: Nominee; ca
       <div className={`card relative overflow-hidden transition-[border-color,box-shadow,background-color] duration-150 ${border}`}>
         {isClip ? (
           <div className="relative aspect-video w-full overflow-hidden bg-black">
-            {thumb ? (
-              <img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            ) : (
-              <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-forest/40 via-abyss to-black">
-                <Clapperboard className="h-7 w-7 text-neon/50" />
-              </div>
-            )}
+            <ClipThumb nominee={nominee} className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
             <span className="absolute left-2 top-2 font-display text-[10px] font-black text-snow/70">{pad2(index + 1)}</span>
           </div>
@@ -546,7 +541,7 @@ function WinnerHero({
   second?: Nominee | null;
   third?: Nominee | null;
 }) {
-  const thumb = category.kind === 'clip' ? autoThumbnail(nominee.video_type, nominee.video_url, nominee.thumbnail_url) : null;
+  const isClip = category.kind === 'clip';
   // letras agrupadas por palabra: así el renglón se corta entre palabras y no en medio de una
   let count = 0;
   const words = nominee.name
@@ -568,6 +563,7 @@ function WinnerHero({
       initial={{ opacity: 0 }}
       // pequeño "golpe de cámara" en el impacto
       animate={{ opacity: 1, x: [0, -7, 6, -4, 2, 0], y: [0, 3, -3, 2, 0, 0] }}
+      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.3 } }}
       transition={{ opacity: { duration: 0.2 }, x: { delay: 0.12, duration: 0.45 }, y: { delay: 0.12, duration: 0.45 } }}
     >
       {/* nombre de la terna, bien visible */}
@@ -605,8 +601,8 @@ function WinnerHero({
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.3, duration: 0.6, ease }}
         >
-          {thumb ? (
-            <img src={thumb} alt="" className="h-28 w-auto rounded-2xl object-cover ring-2 ring-white/80 sm:h-36" />
+          {isClip ? (
+            <ClipThumb nominee={nominee} className="block aspect-video h-28 rounded-2xl ring-2 ring-white/80 sm:h-36" />
           ) : (
             <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-28 !w-28 !text-3xl !ring-2 !ring-white/80 sm:!h-36 sm:!w-36 sm:!text-4xl" />
           )}
@@ -721,6 +717,88 @@ function WinnerHero({
   );
 }
 
+/**
+ * El clip del ganador: se muestra recién al final de la terna, después de la revelación
+ * (en las ternas que no son de clips, los nominados no muestran su clip antes).
+ * Junto al clip, su nombre, la placa de ganador y su descripción.
+ */
+function WinnerClip({ category, number, nominee, settings }: { category: Category; number: number; nominee: Nominee; settings: EventSettings }) {
+  const nameCls = 'font-display font-black uppercase leading-[0.95] tracking-[-0.02em] text-balance';
+  return (
+    <motion.div
+      className="relative grid w-full max-w-7xl items-center gap-6 lg:grid-cols-[1.55fr_1fr] lg:gap-12"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.3 } }}
+      transition={{ duration: 0.3 }}
+    >
+      <div className="relative text-center lg:order-2 lg:text-left">
+        <motion.span
+          className="inline-flex items-center gap-2 font-display text-[11px] font-bold uppercase tracking-[0.3em] text-neon sm:text-sm"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.5, ease }}
+        >
+          <CategoryIcon name={category.icon} className="h-4 w-4 sm:h-5 sm:w-5" />
+          Terna {pad2(number)} · {category.name}
+        </motion.span>
+        <div className="mt-4 [container-type:inline-size]">
+          <RevealTitle
+            text={nominee.name}
+            delay={0.2}
+            className={`platinum-3d ${nameCls} text-[clamp(2rem,4.6vw,4.5rem)]`}
+            style={fitName(nominee.name, 'clamp(2rem,4.6vw,4.5rem)', undefined, 3)}
+          />
+        </div>
+        <motion.div
+          className="mt-5 flex justify-center lg:justify-start"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.5, ease }}
+        >
+          <span className="chip border-gold/50 bg-gold/10 !px-4 !py-1.5 !text-[11px] text-gold shadow-gold">
+            <Crown className="h-3.5 w-3.5" /> Ganador · {settings.event_name} {settings.event_year}
+          </span>
+        </motion.div>
+        {(nominee.stat_value || nominee.description) && (
+          <motion.div
+            className="mt-5 flex flex-col items-center gap-2 lg:items-start"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7, duration: 0.5, ease }}
+          >
+            {nominee.stat_value && (
+              <p className="font-display text-[clamp(1.2rem,2.4vw,2rem)] font-black leading-none text-neon">
+                {nominee.stat_value}
+                {category.stat_label && (
+                  <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-snow/50">{category.stat_label}</span>
+                )}
+              </p>
+            )}
+            {nominee.description && <p className="line-clamp-5 text-base leading-relaxed text-snow/70 sm:text-lg">{nominee.description}</p>}
+          </motion.div>
+        )}
+      </div>
+      <motion.div
+        className="relative mx-auto w-full max-w-[calc((100dvh-15rem)*16/9)] lg:order-1"
+        initial={{ opacity: 0, scale: 0.94, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 0.15, duration: 0.7, ease }}
+      >
+        <div className="absolute -inset-4 rounded-[2rem] bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,.14),transparent_70%)]" />
+        <VideoPlayer
+          type={nominee.video_type}
+          url={nominee.video_url}
+          thumbnail={nominee.thumbnail_url}
+          title={nominee.name}
+          isDemo={nominee.is_demo}
+          className="!border-gold/40 shadow-gold"
+        />
+      </motion.div>
+    </motion.div>
+  );
+}
+
 /* ───────────────────────────── Podio (3° y 2°) ───────────────────────────── */
 
 const PLACE_TEXT: Record<1 | 2 | 3, string> = { 1: '1er puesto', 2: '2do puesto', 3: '3er puesto' };
@@ -764,7 +842,11 @@ function PodiumColumn({
             >
               <div className="relative">
                 <Burst count={30} radius={150} />
-                <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-16 !w-16 !text-lg !ring-2 !ring-white/80 sm:!h-24 sm:!w-24 sm:!text-2xl" />
+                {category.kind === 'clip' ? (
+                  <ClipThumb nominee={nominee} className="block aspect-video h-16 rounded-xl ring-2 ring-white/80 sm:h-24" />
+                ) : (
+                  <Avatar name={nominee.name} src={nominee.avatar_url} className="!h-16 !w-16 !text-lg !ring-2 !ring-white/80 sm:!h-24 sm:!w-24 sm:!text-2xl" />
+                )}
               </div>
               <div className="mt-3 w-full text-center [container-type:inline-size]">
                 <p
@@ -920,6 +1002,7 @@ function FinalStage({
   second = null,
   third = null,
   mystery = false,
+  clip = false,
 }: {
   category: Category;
   number: number;
@@ -933,8 +1016,13 @@ function FinalStage({
   third?: Nominee | null;
   /** Un solo nominado: no se muestra a nadie antes, solo el suspenso y la revelación. */
   mystery?: boolean;
+  /** Paso del clip del ganador (después de la revelación). */
+  clip?: boolean;
 }) {
-  const [phase, setPhase] = useState<StagePhase>('idle');
+  // Si se entra directo al paso del clip (recarga, índice), el ganador ya se reveló: sin ruleta.
+  const [startedOnClip] = useState(clip && !!winner);
+  const skipIntro = useRef(startedOnClip);
+  const [phase, setPhase] = useState<StagePhase>(startedOnClip ? 'reveal' : 'idle');
   const [lit, setLit] = useState(-1);
   const ids = nominees.map((n) => n.id).join(',');
   const winnerIdx = winner ? Math.max(0, nominees.findIndex((n) => n.id === winner.id)) : -1;
@@ -945,6 +1033,12 @@ function FinalStage({
     if (!winner) {
       setPhase('idle');
       setLit(-1);
+      return;
+    }
+    if (skipIntro.current) {
+      skipIntro.current = false;
+      setLit(winnerIdx);
+      setPhase('reveal');
       return;
     }
     // La luz recorre solo a quienes siguen en carrera (sin el 2° y 3° ya revelados).
@@ -1020,7 +1114,7 @@ function FinalStage({
           {phase === 'reveal' && <Particles density={1} gold always />}
         </div>
       )}
-      {phase === 'reveal' && (
+      {phase === 'reveal' && !startedOnClip && (
         <>
           <motion.div
             aria-hidden
@@ -1097,7 +1191,12 @@ function FinalStage({
               )}
             </motion.div>
           ) : (
-            winner && <WinnerHero category={category} number={number} nominee={winner} settings={settings} second={second} third={third} />
+            winner &&
+            (clip ? (
+              <WinnerClip key="clip" category={category} number={number} nominee={winner} settings={settings} />
+            ) : (
+              <WinnerHero key="hero" category={category} number={number} nominee={winner} settings={settings} second={second} third={third} />
+            ))
           )}
         </AnimatePresence>
       </div>
@@ -1488,6 +1587,7 @@ export default function SlideView({
           second={slide.type === 'winner' ? slide.second : null}
           third={slide.type === 'winner' ? slide.third : null}
           mystery={slide.type === 'winner' && slide.mystery}
+          clip={slide.type === 'winner' && slide.clip}
         />
       );
     case 'podium':

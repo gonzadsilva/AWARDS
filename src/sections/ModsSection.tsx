@@ -1,5 +1,5 @@
-import { ShieldCheck } from 'lucide-react';
 import { FadeIn, DemoBadge } from '../components/ui/Bits';
+import Emote from '../components/ui/Emote';
 import Avatar from '../components/ui/Avatar';
 import { useData } from '../context/DataContext';
 import type { Category } from '../lib/types';
@@ -16,10 +16,8 @@ function ModsThanks({ category }: { category: Category }) {
       <div className="card relative overflow-hidden p-6 sm:p-10">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,rgba(81,154,94,.16),transparent_70%)]" />
         <div className="relative flex flex-col items-center text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl border border-neon/40 bg-neon/10 text-neon shadow-neon">
-            <ShieldCheck className="h-6 w-6" />
-          </span>
-          <p className="eyebrow mt-5">Mención especial</p>
+          <Emote name="ban" className="h-24 w-auto sm:h-28" />
+          <p className="eyebrow mt-3">Mención especial</p>
           <h3 className="mt-2 font-display text-2xl font-black uppercase tracking-tight sm:text-4xl">
             Gracias, <span className="text-neon-gradient">{category.name.toLowerCase() === 'moderadores' ? 'mods' : category.name}</span>
           </h3>

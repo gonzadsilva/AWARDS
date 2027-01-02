@@ -1,4 +1,5 @@
 import { Instagram, MessageCircle, Music2, Twitch, Twitter, Youtube, Tv } from 'lucide-react';
+import Emote from '../ui/Emote';
 import { useData } from '../../context/DataContext';
 import BrandLogo from '../BrandLogo';
 import { DEVELOPER_NAME } from '../../lib/credits';
@@ -29,6 +30,7 @@ export default function Footer() {
       <div className="absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_50%_100%_at_50%_0%,rgba(81,154,94,.14),transparent)]" />
 
       <div className="container-x relative py-16">
+        <Emote name="saludo" className="mx-auto mb-5 h-20 w-auto sm:h-24" />
         <p className="mx-auto max-w-4xl text-center font-display text-xl font-extrabold uppercase leading-tight tracking-tight sm:text-3xl lg:text-4xl">
           {settings.tagline.split('.').filter(Boolean).map((part, i, arr) => (
             <span key={i} className={i === arr.length - 1 ? 'text-neon-gradient' : 'text-snow'}>

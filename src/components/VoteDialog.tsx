@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import Emote from './ui/Emote';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Clock, Lock, Share2, ShieldCheck, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Modal from './ui/Modal';
 import Avatar from './ui/Avatar';
+import ClipThumb from './ClipThumb';
 import Burst from './fx/Burst';
 import { useVotes } from '../context/VotesContext';
 import { useData } from '../context/DataContext';
@@ -120,7 +122,11 @@ export default function VoteDialog({
         <AnimatePresence mode="wait">
           {(phase === 'confirm' || phase === 'sending') && (
             <motion.div key="confirm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.96 }}>
-              <Avatar name={nominee.name} src={nominee.avatar_url ?? nominee.thumbnail_url} size="lg" ring className="mx-auto" />
+              {category.kind === 'clip' ? (
+                <ClipThumb nominee={nominee} className="mx-auto aspect-video w-48 rounded-2xl ring-2 ring-neon/70 ring-offset-4 ring-offset-abyss" />
+              ) : (
+                <Avatar name={nominee.name} src={nominee.avatar_url ?? nominee.thumbnail_url} size="lg" ring className="mx-auto" />
+              )}
               <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-snow/50">Confirmá tu voto</p>
               <h3 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-tight text-neon [overflow-wrap:anywhere]">{nominee.name}</h3>
               <p className="mx-auto mt-3 max-w-xs text-sm text-snow/60">
@@ -157,6 +163,11 @@ export default function VoteDialog({
               className="relative"
             >
               {phase === 'ok' && <Burst count={40} radius={180} />}
+              {phase === 'ok' ? (
+                <motion.div className="mx-auto w-fit" initial={{ scale: 0, rotate: -12 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.1, type: 'spring', stiffness: 220, damping: 14 }}>
+                  <Emote name="corazon" eager className="h-28 w-28" />
+                </motion.div>
+              ) : (
               <div
                 className={`mx-auto grid h-20 w-20 place-items-center rounded-full ${
                   result.tone === 'ok'
@@ -166,11 +177,6 @@ export default function VoteDialog({
                       : 'border border-red-500/50 bg-red-500/10 text-red-300'
                 }`}
               >
-                {phase === 'ok' && (
-                  <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.15, type: 'spring' }}>
-                    <CheckCircle2 className="h-10 w-10" />
-                  </motion.span>
-                )}
                 {phase === 'already_voted' && <CheckCircle2 className="h-9 w-9" />}
                 {phase === 'voting_closed' && <Lock className="h-9 w-9" />}
                 {phase === 'rate_limited' && <Clock className="h-9 w-9" />}
@@ -178,6 +184,7 @@ export default function VoteDialog({
                 {phase === 'network_error' && <WifiOff className="h-9 w-9" />}
                 {(phase === 'invalid' || phase === 'not_configured') && <AlertTriangle className="h-9 w-9" />}
               </div>
+              )}
               <h3 className={`mt-6 font-display text-lg font-extrabold uppercase leading-snug ${result.tone === 'ok' ? 'text-neon text-glow' : 'text-snow'}`}>
                 {result.title}
               </h3>

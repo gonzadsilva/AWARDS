@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Emote, { KIND_EMOTE } from '../components/ui/Emote';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Crown, Heart, Lock, ShieldCheck, Trophy as TrophyIcon } from 'lucide-react';
@@ -93,6 +94,7 @@ export default function CategoryPage() {
                 </h1>
                 <p className="mt-4 max-w-2xl text-base text-snow/60 sm:text-lg">{category.description}</p>
               </div>
+              {KIND_EMOTE[category.kind] && <Emote name={KIND_EMOTE[category.kind]} eager className="hidden h-32 w-auto shrink-0 sm:block lg:h-40" />}
             </div>
 
             {/* Estado de votación */}

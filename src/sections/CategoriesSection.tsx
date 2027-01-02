@@ -1,4 +1,5 @@
 import { Clapperboard, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import Emote, { KIND_EMOTE } from '../components/ui/Emote';
 import CategoryCard from '../components/CategoryCard';
 import { FadeIn, SectionHeading } from '../components/ui/Bits';
 import Spinner from '../components/ui/Spinner';
@@ -27,10 +28,14 @@ function GroupHeader({ kind, first, last }: { kind: Exclude<CategoryKind, 'mods'
           <p className="text-xs text-snow/45">{info.groupText}</p>
         </div>
       </div>
-      <span className="hidden shrink-0 font-display text-xs font-bold text-snow/30 sm:block">
-        {String(first).padStart(2, '0')}
-        {last !== first && <> — {String(last).padStart(2, '0')}</>}
-      </span>
+      <div className="flex shrink-0 items-end gap-4">
+        {/* emote del canal asomándose sobre la línea */}
+        <Emote name={KIND_EMOTE[kind]} className="-mb-4 h-16 w-auto sm:h-20" />
+        <span className="hidden font-display text-xs font-bold text-snow/30 sm:block">
+          {String(first).padStart(2, '0')}
+          {last !== first && <> — {String(last).padStart(2, '0')}</>}
+        </span>
+      </div>
     </FadeIn>
   );
 }

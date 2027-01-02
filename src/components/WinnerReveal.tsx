@@ -6,6 +6,7 @@ import Trophy from './fx/Trophy';
 import Burst from './fx/Burst';
 import Particles from './fx/Particles';
 import Avatar from './ui/Avatar';
+import ClipThumb from './ClipThumb';
 import VideoPlayer from './VideoPlayer';
 import TweetEmbed from './TweetEmbed';
 import ShareCardDialog from './ShareCardDialog';
@@ -238,7 +239,11 @@ export default function WinnerReveal({
                     transition={{ delay: 0.35, type: 'spring', stiffness: 200, damping: 14 }}
                     className="-mt-4"
                   >
-                    <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" gold />
+                    {category.kind === 'clip' ? (
+                      <ClipThumb nominee={nominee} className="aspect-video w-44 rounded-2xl ring-2 ring-gold ring-offset-4 ring-offset-abyss shadow-gold sm:w-52" />
+                    ) : (
+                      <Avatar name={nominee.name} src={nominee.avatar_url} size="lg" gold />
+                    )}
                   </motion.div>
 
                   <div className="mt-6 w-full [container-type:inline-size]">
@@ -369,7 +374,7 @@ export default function WinnerReveal({
               open={shareOpen}
               onClose={() => setShareOpen(false)}
               make={() =>
-                winnerCard({ eventName, year, categoryName: category.name, winnerName: nominee.name, avatarUrl: nominee.avatar_url })
+                winnerCard({ eventName, year, categoryName: category.name, winnerName: nominee.name, avatarUrl: category.kind === 'clip' ? nominee.thumbnail_url : nominee.avatar_url })
               }
               filename={`ganador-${category.slug}.png`}
               text={`🏆 ${nominee.name} ganó «${category.name}» en los ${eventName}.`}

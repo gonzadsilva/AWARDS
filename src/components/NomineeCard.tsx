@@ -55,7 +55,7 @@ export default function NomineeCard({
   voteState: VoteUiState;
   onVote: () => void;
   index?: number;
-  /** Descripción, estadística y tweet: solo cuando ya se anunció el ganador de la terna. */
+  /** Descripción, estadística, tweet y clip (fuera de las ternas de clips): solo cuando ya se anunció el ganador de la terna. */
   showDetails?: boolean;
 }) {
   const highlighted = voteState === 'voted-this';
@@ -64,6 +64,8 @@ export default function NomineeCard({
   const description = showDetails ? nominee.description : '';
   const stat = showDetails ? nominee.stat_value : null;
   const tweet = showDetails && nominee.tweet_url ? nominee.tweet_url : null;
+  // En las ternas que no son de clips, el clip del nominado se muestra recién al anunciar al ganador.
+  const clip = showDetails && nominee.video_url ? nominee.video_url : null;
 
   return (
     <motion.article
@@ -86,8 +88,8 @@ export default function NomineeCard({
             />
           </div>
           <div className="flex flex-1 flex-col gap-3 p-5">
+            {/* En las ternas de clips no va la foto/logo del nominado: el clip ya está arriba. */}
             <div className="flex items-start gap-3">
-              <Avatar name={nominee.name} src={nominee.avatar_url} size="sm" ring={highlighted} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="truncate font-display text-base font-bold uppercase tracking-tight">{nominee.name}</h3>
@@ -118,9 +120,9 @@ export default function NomineeCard({
           )}
           {description && <p className="mt-3 text-sm leading-relaxed text-snow/55">{description}</p>}
           {tweet && <TweetEmbed url={tweet} className="mt-4 text-left" />}
-          {nominee.video_url && (
+          {clip && (
             <div className="mt-4 w-full">
-              <VideoPlayer type={nominee.video_type} url={nominee.video_url} thumbnail={nominee.thumbnail_url} title={nominee.name} />
+              <VideoPlayer type={nominee.video_type} url={clip} thumbnail={nominee.thumbnail_url} title={nominee.name} />
             </div>
           )}
           {voteState !== 'not-votable' && (

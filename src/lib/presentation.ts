@@ -5,7 +5,8 @@ import type { Category, Nominee, Winner } from './types';
  * Diapositivas del modo presentación, en orden:
  * portada → por cada terna: la terna, sus nominados de a uno, todos los nominados juntos,
  * el podio si lo hay (3° y 2° puesto) y, si ya está definido, la revelación del ganador
- * (la presentación lo publica en la web cuando lo revela).
+ * (la presentación lo publica en la web cuando lo revela) y, si el ganador tiene un clip
+ * cargado, su clip (misma pantalla, un paso más).
  * Los datos de la comunidad con un solo nominado no se muestran antes: van directo a la revelación.
  * → agradecimiento a los moderadores → cierre (outro con los créditos).
  *
@@ -32,6 +33,8 @@ export type Slide =
       mystery: boolean;
       /** ¿Ya está publicado en la web? */
       published: boolean;
+      /** Paso siguiente a la revelación: el clip del ganador (solo si tiene uno cargado). */
+      clip: boolean;
     }
   | { type: 'mods'; key: string; category: Category; mods: Nominee[] }
   | { type: 'end'; key: string };
@@ -88,7 +91,10 @@ export function buildSlides(
     if (third) slides.push({ type: 'podium', key: `${category.slug}/tercero`, stage: podiumStage, category, number, step: 3, second, third });
     if (second) slides.push({ type: 'podium', key: `${category.slug}/segundo`, stage: podiumStage, category, number, step: 2, second, third });
     if (winner) {
-      slides.push({ type: 'winner', key: `${category.slug}/ganador`, stage, category, number, nominee: winner, nominees: list, second, third, mystery, published: !!w?.revealed });
+      const base = { type: 'winner', stage, category, number, nominee: winner, nominees: list, second, third, mystery, published: !!w?.revealed } as const;
+      slides.push({ ...base, key: `${category.slug}/ganador`, clip: false });
+      // El clip del ganador se muestra recién acá, al final de la terna.
+      if (winner.video_type && winner.video_url) slides.push({ ...base, key: `${category.slug}/ganador/clip`, clip: true });
     }
   });
 

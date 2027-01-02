@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Emote from '../components/ui/Emote';
 import { motion } from 'framer-motion';
 import { Lock, Play, Sparkles } from 'lucide-react';
 import { SectionHeading } from '../components/ui/Bits';
 import Avatar from '../components/ui/Avatar';
+import ClipThumb from '../components/ClipThumb';
 import Trophy from '../components/fx/Trophy';
 import WinnerReveal from '../components/WinnerReveal';
 import { useData } from '../context/DataContext';
@@ -119,6 +121,7 @@ export default function WinnersSection() {
         <div className="absolute inset-x-0 top-0 h-[36rem] bg-[radial-gradient(ellipse_50%_45%_at_50%_30%,rgba(42,120,58,.18),transparent)]" />
       </div>
       <div className="container-x">
+        <Emote name="copa" className="mx-auto mb-3 h-16 w-auto sm:h-20" />
         <SectionHeading
           eyebrow="Ganadores"
           title={
@@ -189,7 +192,11 @@ export default function WinnersSection() {
                     className="group relative flex h-full min-h-[13rem] w-full items-center gap-4 overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-br from-[#171a17] to-graphite p-6 text-left transition hover:-translate-y-1 hover:shadow-gold"
                   >
                     <Trophy variant="gold" glow={false} className="absolute -bottom-4 -right-2 h-32 w-28 opacity-15" />
-                    <Avatar name={item.nominee.name} src={item.nominee.avatar_url} size="lg" gold />
+                    {c.kind === 'clip' ? (
+                      <ClipThumb nominee={item.nominee} className="aspect-video w-32 shrink-0 rounded-xl ring-2 ring-gold ring-offset-2 ring-offset-abyss sm:w-36" />
+                    ) : (
+                      <Avatar name={item.nominee.name} src={item.nominee.avatar_url} size="lg" gold />
+                    )}
                     <div className="relative min-w-0 flex-1">
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold/80">{c.name}</p>
                       <p className="mt-2 font-display text-xl font-black uppercase leading-tight text-gold-gradient [overflow-wrap:anywhere]">{item.nominee.name}</p>
