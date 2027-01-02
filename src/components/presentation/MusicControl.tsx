@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Drum, Music, Pause, Play, RefreshCw, Trash2, Upload, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { chooseSong, removeSong, setVolume, toggleMusic, useMusic } from '../../lib/presentationMusic';
-import { hit, setSfxEnabled, useSfxEnabled } from '../../lib/presentationSfx';
+import { chime, setSfxEnabled, useSfxEnabled } from '../../lib/presentationSfx';
 
 /** Botón de música de la barra de la presentación, con su panel (canción, play/pausa, volumen). */
 export default function MusicControl({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -122,7 +122,7 @@ export default function MusicControl({ open, onOpenChange }: { open: boolean; on
               checked={sfx}
               onChange={(e) => {
                 setSfxEnabled(e.target.checked);
-                if (e.target.checked) hit(0.5);
+                if (e.target.checked) chime(0.5);
               }}
               className="h-5 w-5 accent-[#519A5E]"
             />

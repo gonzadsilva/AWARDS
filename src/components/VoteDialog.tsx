@@ -74,7 +74,7 @@ export default function VoteDialog({
   category: Category;
   nextCategory?: Category | null;
 }) {
-  const { castVote, myVotes } = useVotes();
+  const { castVote, myVotes, lastError } = useVotes();
   const { settings } = useData();
   const [phase, setPhase] = useState<Phase>('confirm');
   const [shareOpen, setShareOpen] = useState(false);
@@ -189,6 +189,11 @@ export default function VoteDialog({
                 {result.title}
               </h3>
               <p className="mx-auto mt-3 max-w-xs text-sm text-snow/60">{result.text}</p>
+              {phase === 'network_error' && lastError && (
+                <p className="mx-auto mt-3 max-w-xs select-text break-words rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-[10px] leading-relaxed text-snow/50">
+                  Detalle: {lastError}
+                </p>
+              )}
               <div className="mt-6 grid gap-2">
                 {phase === 'network_error' && (
                   <button onClick={submit} className="btn-neon w-full">

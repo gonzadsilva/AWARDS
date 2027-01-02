@@ -12,6 +12,8 @@ interface VotesState {
   ready: boolean;
   /** `pass`: pase anti-bots (Turnstile), si está activado. */
   castVote: (categoryId: string, nomineeId: string, pass?: string | null) => Promise<CastResult>;
+  /** Detalle técnico del último error al votar (código y mensaje del servidor; sin datos personales). */
+  lastError: string | null;
 }
 
 const VotesContext = createContext<VotesState | null>(null);
@@ -39,6 +41,12 @@ export function VotesProvider({ children }: { children: ReactNode }) {
   const [myVotes, setMyVotes] = useState<Map<string, string>>(() => readCache());
   const [ready, setReady] = useState(!supabase);
   const inFlight = useRef(false);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const describe = (e: unknown) => {
+    const x = (e ?? {}) as { code?: string; message?: string; details?: string; hint?: string };
+    const s = [x.code, x.message, x.details, x.hint].filter(Boolean).join(' · ') || String(e);
+    return s.slice(0, 240);
+  };
 
   // La fuente de verdad es el servidor: sincronizamos al cargar.
   useEffect(() => {
@@ -64,6 +72,7 @@ export function VotesProvider({ children }: { children: ReactNode }) {
     if (!supabase) return 'not_configured';
     if (inFlight.current) return 'rate_limited';
     inFlight.current = true;
+    setLastError(null);
     try {
       const { data, error } = await supabase.rpc('cast_vote', {
         p_category_id: categoryId,
@@ -74,6 +83,7 @@ export function VotesProvider({ children }: { children: ReactNode }) {
       });
       if (error) {
         console.error(error);
+        setLastError(describe(error));
         return 'network_error';
       }
       const status = data as VoteStatus;
@@ -98,13 +108,14 @@ export function VotesProvider({ children }: { children: ReactNode }) {
       return status;
     } catch (e) {
       console.error(e);
+      setLastError(describe(e));
       return 'network_error';
     } finally {
       inFlight.current = false;
     }
   }, []);
 
-  const value = useMemo(() => ({ myVotes, ready, castVote }), [myVotes, ready, castVote]);
+  const value = useMemo(() => ({ myVotes, ready, castVote, lastError }), [myVotes, ready, castVote, lastError]);
   return <VotesContext.Provider value={value}>{children}</VotesContext.Provider>;
 }
 

@@ -13,8 +13,8 @@ const SANS = '"Manrope Variable", Manrope, system-ui, sans-serif';
 const GREEN = '#519A5E';
 const GREEN_DARK = '#2A783A';
 
-export const SITE_HOST = typeof window !== 'undefined' ? window.location.host : 'lukaquuawards.netlify.app';
-export const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://lukaquuawards.netlify.app';
+export const SITE_HOST = typeof window !== 'undefined' ? window.location.host : 'lukaquuawards.pages.dev';
+export const SITE_URL = typeof window !== 'undefined' ? window.location.origin : 'https://lukaquuawards.pages.dev';
 
 function loadImage(src: string, cors = false): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {

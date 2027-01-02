@@ -15,7 +15,7 @@ import { KIND_INFO } from '../../lib/categoryKinds';
 import { pad2, type Slide } from '../../lib/presentation';
 import { OUTRO_COMMUNITY, OUTRO_ROLES } from '../../lib/credits';
 import copaUrl from '../../assets/copa.webp';
-import { drumroll, hit, impact, stopRoll } from '../../lib/presentationSfx';
+import { chime, impact, stopRoll, suspense as suspenseSfx, tick } from '../../lib/presentationSfx';
 import type { Category, EventSettings, Nominee } from '../../lib/types';
 import { fitName, longestWord } from '../../lib/fitText';
 
@@ -333,7 +333,7 @@ function NomineeSlide({ category, number, nominee, index, count }: { category: C
 
 /* ──────────────────── Todos los nominados + ganador ──────────────────── */
 
-type StagePhase = 'idle' | 'spin' | 'lock' | 'blackout' | 'reveal';
+type StagePhase = 'idle' | 'spin' | 'blackout' | 'reveal';
 type TileState = 'normal' | 'lit' | 'dim' | 'winner' | 'out';
 
 const TILE_ANIM: Record<TileState, { opacity: number; scale: number; y: number }> = {
@@ -935,10 +935,11 @@ function PodiumStage({
     const t1 = window.setTimeout(() => setIntense(true), total - 1300);
     const t2 = window.setTimeout(() => {
       setSuspending(false);
-      hit(0.9);
+      // campanas: el 2° puesto suena un tono más arriba que el 3°
+      chime(step === 2 ? 1 : 0.85, step === 2 ? 1.122 : 1);
     }, total);
-    // Redoble mientras dura el suspenso.
-    const t0 = window.setTimeout(() => drumroll(total - 400), 300);
+    // Suspenso que crece hasta la revelación del puesto.
+    const t0 = window.setTimeout(() => suspenseSfx(total - 300), 300);
     return () => {
       window.clearTimeout(t0);
       window.clearTimeout(t1);
@@ -1044,41 +1045,44 @@ function FinalStage({
     // La luz recorre solo a quienes siguen en carrera (sin el 2° y 3° ya revelados).
     const candidates = nominees.map((x, i) => (x.id === winner.id || !excluded.has(x.id) ? i : -1)).filter((i) => i >= 0);
     const m = candidates.length;
-    const wPos = Math.max(0, candidates.indexOf(winnerIdx));
     const timers: number[] = [];
-    let at = 350;
-    if (mystery || m <= 1) {
-      // Sin ruleta: solo el suspenso de "Y el ganador es…".
-      setPhase('spin');
-      at += 2600;
-    } else {
-      // Saltos cada vez más lentos, terminando justo en el ganador.
-      let hops = 12;
-      while ((hops - 1) % m !== wPos) hops++;
-      setPhase('spin');
-      for (let h = 0; h < hops; h++) {
-        const f = h / (hops - 1);
-        at += 70 + 380 * Math.pow(f, 2.4);
-        const i = candidates[h % m];
-        timers.push(window.setTimeout(() => setLit(i), at));
+    const START = 350;
+    // Sorteo: la luz salta entre los que siguen en carrera y, sin frenar en nadie, la
+    // pantalla se funde a negro. En la oscuridad aparece "Y el ganador es…" y recién
+    // después se revela el ganador (así la ruleta nunca lo delata).
+    const spinFor = mystery || m <= 1 ? 1100 : 2600;
+    const blackoutAt = START + spinFor;
+    const FADE = 900; // fundido a negro
+    const revealAt = blackoutAt + 3000;
+    setPhase('spin');
+    if (!mystery && m > 1) {
+      const until = blackoutAt + FADE;
+      let t = START;
+      let k = Math.floor(Math.random() * m);
+      while (t < until) {
+        const f = (t - START) / (until - START);
+        // arranca lento, acelera y vuelve a frenar un poco mientras oscurece
+        t += 80 + 110 * Math.pow(Math.abs(1 - 2 * f), 1.4);
+        const i = candidates[k++ % m];
+        const v = t < blackoutAt ? 1 : Math.max(0.15, 1 - (t - blackoutAt) / FADE);
+        timers.push(
+          window.setTimeout(() => {
+            setLit(i);
+            tick(v);
+          }, t),
+        );
       }
-      at += 350;
     }
-    // Sonido: redoble mientras gira la luz, golpe al frenar, otro redoble corto y el impacto.
-    const spinEnd = at;
-    timers.push(window.setTimeout(() => drumroll(spinEnd - 350), 350));
-    timers.push(window.setTimeout(() => {
-      setLit(winnerIdx);
-      setPhase('lock');
-      hit(0.6);
-      drumroll(1750);
-    }, at));
-    // Apagón breve antes del golpe de la revelación.
-    timers.push(window.setTimeout(() => setPhase('blackout'), at + 1300));
-    timers.push(window.setTimeout(() => {
-      setPhase('reveal');
-      impact();
-    }, at + 1800));
+    // Sonido: un suspenso que crece durante todo el sorteo y el apagón, y el impacto.
+    timers.push(window.setTimeout(() => suspenseSfx(revealAt - START - 60), START));
+    timers.push(window.setTimeout(() => setPhase('blackout'), blackoutAt));
+    timers.push(
+      window.setTimeout(() => {
+        setLit(winnerIdx);
+        setPhase('reveal');
+        impact();
+      }, revealAt),
+    );
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       stopRoll();
@@ -1087,11 +1091,10 @@ function FinalStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winner?.id, ids, winnerIdx, excludedKey, mystery]);
 
-  const suspense = phase === 'spin' || phase === 'lock' || phase === 'blackout';
+  const suspense = phase === 'spin' || phase === 'blackout';
   const tileState = (i: number): TileState => {
     if (suspense && i !== winnerIdx && excluded.has(nominees[i].id)) return 'out';
-    if (phase === 'spin') return i === lit ? 'lit' : 'dim';
-    if (phase === 'lock' || phase === 'blackout') return i === winnerIdx ? 'winner' : 'out';
+    if (suspense) return i === lit ? 'lit' : 'dim';
     return 'normal';
   };
 
@@ -1130,12 +1133,17 @@ function FinalStage({
         {phase === 'blackout' && (
           <motion.div
             key="blackout"
-            className="pointer-events-none fixed inset-0 z-10 bg-black"
+            className="pointer-events-none fixed inset-0 z-10 grid place-items-center bg-black px-6 text-center"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.94 }}
-            exit={{ opacity: 0, transition: { duration: 0.6 } }}
-            transition={{ duration: 0.35, ease: 'easeIn' }}
-          />
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.5 } }}
+            transition={{ duration: 0.9, ease: 'easeIn' }}
+          >
+            {/* en la oscuridad, recién cuando ya no se ve nada */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.4 }}>
+              <SuspenseText intense text="Y el ganador es" size="text-[clamp(2rem,6vw,5rem)]" />
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 

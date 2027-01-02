@@ -1,7 +1,7 @@
 /**
  * Efectos de sonido del modo presentación, sintetizados con Web Audio (sin
- * archivos ni música con derechos): redoble de tambor durante el suspenso,
- * un golpe cuando se frena la ruleta y un impacto épico al revelar al ganador.
+ * archivos ni música con derechos): un suspenso cinematográfico que crece, el "tic" de
+ * la ruleta, campanas al revelar un puesto del podio y un impacto épico al revelar al ganador.
  * Se pueden apagar desde el botón de música (queda guardado en este navegador).
  */
 import { useSyncExternalStore } from 'react';
@@ -72,90 +72,220 @@ function noiseBuffer(ac: AudioContext) {
   return noise;
 }
 
-/** Golpe de redoblante en `t` con volumen `v`. */
-function snare(ac: AudioContext, t: number, v: number) {
+/** Latido grave (bombo suave) en `t`. */
+function thump(ac: AudioContext, out: AudioNode, t: number, v: number, nodes: AudioScheduledSourceNode[]) {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(78, t);
+  o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + 0.25);
+  nodes.push(o);
+}
+
+// El suspenso que está sonando (para poder cortarlo en cualquier momento).
+let live: { stop: (fade?: number) => void } | null = null;
+let liveUntil = 0;
+
+/**
+ * Suspenso cinematográfico que crece durante `ms` milisegundos: un zumbido grave que se
+ * abre, un barrido de aire que sube, una nota que asciende y latidos que se aceleran.
+ * Reemplaza al redoble de tambor.
+ */
+export function suspense(ms: number) {
+  const ac = audio();
+  if (!ac) return;
+  stopRoll();
+  const t0 = ac.currentTime + 0.02;
+  const dur = Math.max(0.4, ms / 1000);
+  const end = t0 + dur;
+  const nodes: AudioScheduledSourceNode[] = [];
+  const bus = ac.createGain();
+  bus.gain.setValueAtTime(0, t0);
+  bus.gain.linearRampToValueAtTime(1, t0 + 0.3);
+  bus.connect(master!);
+
+  // zumbido grave (La + Mi) que se va abriendo
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 7;
+  lp.frequency.setValueAtTime(140, t0);
+  lp.frequency.exponentialRampToValueAtTime(1600, end);
+  const dg = ac.createGain();
+  dg.gain.setValueAtTime(0.02, t0);
+  dg.gain.exponentialRampToValueAtTime(0.15, end);
+  lp.connect(dg).connect(bus);
+  for (const [fq, det] of [
+    [55, -8],
+    [55, 8],
+    [82.41, 0],
+    [110, -5],
+  ] as const) {
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = fq;
+    o.detune.value = det;
+    o.connect(lp);
+    o.start(t0);
+    o.stop(end + 0.4);
+    nodes.push(o);
+  }
+
+  // nota que asciende (tensión)
+  const rise = ac.createOscillator();
+  const rg = ac.createGain();
+  rise.type = 'triangle';
+  rise.frequency.setValueAtTime(220, t0);
+  rise.frequency.exponentialRampToValueAtTime(880, end);
+  rg.gain.setValueAtTime(0.0001, t0);
+  rg.gain.exponentialRampToValueAtTime(0.045, end);
+  rise.connect(rg).connect(bus);
+  rise.start(t0);
+  rise.stop(end + 0.4);
+  nodes.push(rise);
+
+  // barrido de aire (ruido filtrado que sube)
   const src = ac.createBufferSource();
   src.buffer = noiseBuffer(ac);
+  src.loop = true;
   const bp = ac.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.frequency.value = 1900 + Math.random() * 400;
-  bp.Q.value = 0.8;
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(v, t + 0.003);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-  src.connect(bp).connect(g).connect(master!);
-  src.start(t, Math.random() * 1.5, 0.13);
-  // cuerpo del tambor
+  bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(350, t0);
+  bp.frequency.exponentialRampToValueAtTime(6500, end);
+  const ng = ac.createGain();
+  ng.gain.setValueAtTime(0.0001, t0);
+  ng.gain.exponentialRampToValueAtTime(0.2, end);
+  src.connect(bp).connect(ng).connect(bus);
+  src.start(t0);
+  src.stop(end + 0.4);
+  nodes.push(src);
+
+  // latidos que se aceleran (lub-dub)
+  for (let t = t0 + 0.2; t < end - 0.12; ) {
+    const f = (t - t0) / dur;
+    thump(ac, bus, t, 0.4 + 0.45 * f, nodes);
+    thump(ac, bus, t + 0.15, 0.25 + 0.3 * f, nodes);
+    t += 0.9 - 0.52 * f;
+  }
+
+  liveUntil = end;
+  live = {
+    stop: (fade = 0.06) => {
+      const n = ac.currentTime;
+      bus.gain.cancelScheduledValues(n);
+      bus.gain.setValueAtTime(bus.gain.value, n);
+      bus.gain.linearRampToValueAtTime(0, n + fade);
+      for (const node of nodes) {
+        try {
+          node.stop(n + fade + 0.02);
+        } catch {
+          /* ya terminó */
+        }
+      }
+    },
+  };
+}
+
+/** Corta el suspenso que esté sonando. */
+export function stopRoll() {
+  live?.stop();
+  live = null;
+  liveUntil = 0;
+}
+
+/** "Tic" corto de la ruleta (cada salto de la luz). */
+export function tick(v = 1) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime + 0.005;
   const o = ac.createOscillator();
-  const og = ac.createGain();
-  o.frequency.setValueAtTime(220, t);
-  o.frequency.exponentialRampToValueAtTime(140, t + 0.05);
-  og.gain.setValueAtTime(v * 0.35, t);
-  og.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-  o.connect(og).connect(master!);
+  const g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(1500, t);
+  o.frequency.exponentialRampToValueAtTime(950, t + 0.04);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2 * v, t + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  o.connect(g).connect(master!);
   o.start(t);
   o.stop(t + 0.08);
 }
 
-let rollTimer = 0;
-let rollUntil = 0;
-
-/** Redoble que crece durante `ms` milisegundos. */
-export function drumroll(ms: number) {
-  const ac = audio();
-  if (!ac) return;
-  stopRoll();
-  const start = ac.currentTime + 0.02;
-  const end = start + ms / 1000;
-  rollUntil = end;
-  // Se programa por tandas cortas para poder cortarlo en cualquier momento.
-  let next = start;
-  const schedule = () => {
-    const horizon = Math.min(end, ac.currentTime + 0.25);
-    while (next < horizon) {
-      const f = (next - start) / Math.max(0.001, end - start);
-      snare(ac, next, 0.12 + 0.5 * Math.pow(f, 1.6));
-      next += 1 / (16 + 10 * f) + (Math.random() - 0.5) * 0.006;
-    }
-    if (next < end) rollTimer = window.setTimeout(schedule, 120);
-  };
-  schedule();
-}
-
-export function stopRoll() {
-  window.clearTimeout(rollTimer);
-  rollTimer = 0;
-  rollUntil = 0;
-}
-
-/** Golpe seco (la ruleta se frena en el ganador / aparece un puesto del podio). */
-export function hit(strength = 1) {
+/**
+ * Revelación de un puesto del podio: golpe grave suave, un acorde de campanas brillante
+ * y un destello de aire. `pitch` sube el acorde (el 2° suena un tono más arriba que el 3°).
+ */
+export function chime(strength = 1, pitch = 1) {
   const ac = audio();
   if (!ac) return;
   stopRoll();
   const t = ac.currentTime + 0.01;
-  // bombo
+  // golpe grave suave
   const o = ac.createOscillator();
   const g = ac.createGain();
-  o.frequency.setValueAtTime(150, t);
-  o.frequency.exponentialRampToValueAtTime(45, t + 0.25);
-  g.gain.setValueAtTime(0.9 * strength, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(95, t);
+  o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
+  g.gain.setValueAtTime(0.55 * strength, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
   o.connect(g).connect(master!);
   o.start(t);
-  o.stop(t + 0.5);
-  // platillo corto
+  o.stop(t + 0.85);
+  // campanas (parciales de campana: 1, 2.76, 5.4)
+  const bell = ac.createGain();
+  bell.gain.value = 0.11 * strength;
+  bell.connect(master!);
+  [659.25, 830.61, 987.77, 1318.51].forEach((fq, i) => {
+    const at = t + i * 0.045;
+    [
+      [1, 1, 2.4],
+      [2.76, 0.32, 1.2],
+      [5.4, 0.1, 0.6],
+    ].forEach(([ratio, amp, decay]) => {
+      const p = ac.createOscillator();
+      const pg = ac.createGain();
+      p.type = 'sine';
+      p.frequency.value = fq * pitch * ratio;
+      pg.gain.setValueAtTime(0.0001, at);
+      pg.gain.exponentialRampToValueAtTime(amp, at + 0.006);
+      pg.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+      p.connect(pg).connect(bell);
+      p.start(at);
+      p.stop(at + decay + 0.05);
+    });
+  });
+  // colchón suave que acompaña
+  const pad = ac.createGain();
+  pad.gain.setValueAtTime(0.0001, t);
+  pad.gain.exponentialRampToValueAtTime(0.05 * strength, t + 0.15);
+  pad.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+  pad.connect(master!);
+  for (const fq of [164.81, 246.94, 329.63, 415.3]) {
+    const p = ac.createOscillator();
+    p.type = 'triangle';
+    p.frequency.value = fq * pitch;
+    p.connect(pad);
+    p.start(t);
+    p.stop(t + 2.3);
+  }
+  // destello de aire
   const src = ac.createBufferSource();
   src.buffer = noiseBuffer(ac);
   const hp = ac.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.value = 6000;
+  hp.frequency.value = 7000;
   const ng = ac.createGain();
-  ng.gain.setValueAtTime(0.35 * strength, t);
-  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(0.12 * strength, t + 0.02);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
   src.connect(hp).connect(ng).connect(master!);
-  src.start(t, 0, 0.7);
+  src.start(t, Math.random(), 1.2);
 }
 
 /** Impacto épico de la revelación: golpe grave, platillo largo y un acorde brillante. */
@@ -213,5 +343,5 @@ export function impact() {
   }
 }
 
-/** ¿Hay un redoble sonando? */
-export const rolling = () => rollUntil > 0 && !!ctx && ctx.currentTime < rollUntil;
+/** ¿Hay un suspenso sonando? */
+export const rolling = () => liveUntil > 0 && !!ctx && ctx.currentTime < liveUntil;

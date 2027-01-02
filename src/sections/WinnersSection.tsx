@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Emote from '../components/ui/Emote';
 import { motion } from 'framer-motion';
-import { Lock, Play, Sparkles } from 'lucide-react';
+import { Lock, Play } from 'lucide-react';
 import { SectionHeading } from '../components/ui/Bits';
 import Avatar from '../components/ui/Avatar';
 import ClipThumb from '../components/ClipThumb';
@@ -13,18 +13,6 @@ import { CategoryIcon } from '../lib/icons';
 import type { Category, Nominee } from '../lib/types';
 
 type Item = { category: Category; nominee: Nominee; second: Nominee | null; third: Nominee | null; key: string };
-
-// Revelaciones que este navegador ya vio (por premio y momento de publicación:
-// si un premio se vuelve a publicar con otro ganador, se muestra de nuevo).
-const SEEN_KEY = 'lkq_seen_winners';
-function readSeen(): Set<string> {
-  try {
-    localStorage.removeItem('lkq_seen_reveals'); // versión anterior
-    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]);
-  } catch {
-    return new Set();
-  }
-}
 
 export default function WinnersSection() {
   const { categories: allCategories, winners, nomineeById, settings } = useData();
@@ -45,78 +33,34 @@ export default function WinnersSection() {
     [categories, winners, nomineeById],
   );
 
-  const [seen, setSeen] = useState<Set<string>>(readSeen);
-  const markSeen = useCallback((keys: string[]) => {
-    setSeen((prev) => {
-      const next = new Set(prev);
-      keys.forEach((k) => next.add(k));
-      try {
-        localStorage.setItem(SEEN_KEY, JSON.stringify([...next]));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
-
   // Ceremonia: una revelación tras otra. "single" = repetir un solo premio.
   const [queue, setQueue] = useState<Item[]>([]);
   const [pos, setPos] = useState(0);
   const [single, setSingle] = useState<Item | null>(null);
   const current = queue.length ? queue[pos] : single;
 
-  const startCeremony = useCallback(
-    (items: Item[]) => {
-      if (!items.length) return;
-      setSingle(null);
-      setQueue(items);
-      setPos(0);
-      markSeen([items[0].key]);
-    },
-    [markSeen],
-  );
+  // Solo se abre si el visitante lo pide: los ganadores ya se anunciaron en la gala,
+  // así que en el home se muestran directo (sin volver a abrir la revelación sola).
+  const startCeremony = (items: Item[]) => {
+    if (!items.length) return;
+    setSingle(null);
+    setQueue(items);
+    setPos(0);
+  };
   const closeAll = () => {
-    if (queue.length) markSeen(queue.map((i) => i.key)); // saltear cuenta como visto
     setQueue([]);
     setPos(0);
     setSingle(null);
   };
   const next = () => {
-    if (pos + 1 < queue.length) {
-      markSeen([queue[pos + 1].key]);
-      setPos(pos + 1);
-    } else closeAll();
+    if (pos + 1 < queue.length) setPos(pos + 1);
+    else closeAll();
   };
-
-  // Arranca sola la primera vez que el visitante llega a la sección.
-  const sectionRef = useRef<HTMLElement>(null);
-  const startedFor = useRef('');
-  const unseen = revealed.filter((i) => !seen.has(i.key));
-  const unseenKey = unseen.map((i) => i.key).join('|');
-  const unseenRef = useRef(unseen);
-  unseenRef.current = unseen;
-  const busy = queue.length > 0 || !!single;
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || !unseenKey || busy || startedFor.current === unseenKey) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        io.disconnect();
-        startedFor.current = unseenKey;
-        startCeremony(unseenRef.current);
-      },
-      // Cuando el comienzo de la sección pasa el 60 % de la pantalla.
-      { rootMargin: '0px 0px -40% 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [unseenKey, busy, startCeremony]);
 
   const total = categories.length;
 
   return (
-    <section ref={sectionRef} id="ganadores" className="relative overflow-hidden py-20 sm:py-28">
+    <section id="ganadores" className="relative overflow-hidden py-20 sm:py-28">
       <div className="absolute inset-0 -z-10">
         <div className="absolute inset-x-0 top-0 h-[36rem] bg-[radial-gradient(ellipse_50%_45%_at_50%_30%,rgba(42,120,58,.18),transparent)]" />
       </div>
@@ -142,7 +86,7 @@ export default function WinnersSection() {
         {revealed.length > 0 && (
           <div className="-mt-4 mb-10 flex justify-center sm:-mt-6">
             <button onClick={() => startCeremony(revealed)} className="btn-gold !px-6 !py-3 !text-[11px]">
-              <Play className="h-4 w-4" /> {unseen.length ? 'Ver la ceremonia' : 'Ver la ceremonia de nuevo'}
+              <Play className="h-4 w-4" /> Ver la ceremonia
             </button>
           </div>
         )}
@@ -150,7 +94,6 @@ export default function WinnersSection() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((c, i) => {
             const item = revealed.find((r) => r.category.id === c.id);
-            const isSeen = !!item && seen.has(item.key);
 
             return (
               <motion.div
@@ -174,18 +117,6 @@ export default function WinnersSection() {
                       <span className="font-display text-xs font-bold uppercase tracking-[0.18em] text-snow/50">Ganador por anunciar</span>
                     </div>
                   </div>
-                ) : !isSeen ? (
-                  <button
-                    onClick={() => {
-                      markSeen([item.key]);
-                      setSingle(item);
-                    }}
-                    className="sheen group relative flex h-full min-h-[13rem] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-neon/50 bg-gradient-to-br from-forest/40 via-graphite to-abyss p-6 text-center shadow-neon transition hover:-translate-y-1"
-                  >
-                    <Sparkles className="relative h-6 w-6 text-gold" />
-                    <h3 className="relative mt-3 font-display text-sm font-extrabold uppercase leading-snug">{c.name}</h3>
-                    <span className="relative mt-4 btn-gold !py-2.5 !text-[11px]">¡Revelar ganador!</span>
-                  </button>
                 ) : (
                   <button
                     onClick={() => setSingle(item)}
