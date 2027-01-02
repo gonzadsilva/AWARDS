@@ -107,7 +107,7 @@ export function suspense(ms: number) {
   const nodes: AudioScheduledSourceNode[] = [];
   const bus = ac.createGain();
   bus.gain.setValueAtTime(0, t0);
-  bus.gain.linearRampToValueAtTime(1, t0 + 0.3);
+  bus.gain.linearRampToValueAtTime(0.62, t0 + 0.3);
   bus.connect(master!);
 
   // zumbido grave (La + Mi) que se va abriendo
@@ -232,14 +232,14 @@ export function chime(strength = 1, pitch = 1) {
   o.type = 'sine';
   o.frequency.setValueAtTime(95, t);
   o.frequency.exponentialRampToValueAtTime(38, t + 0.5);
-  g.gain.setValueAtTime(0.55 * strength, t);
+  g.gain.setValueAtTime(0.8 * strength, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
   o.connect(g).connect(master!);
   o.start(t);
   o.stop(t + 0.85);
   // campanas (parciales de campana: 1, 2.76, 5.4)
   const bell = ac.createGain();
-  bell.gain.value = 0.11 * strength;
+  bell.gain.value = 0.17 * strength;
   bell.connect(master!);
   [659.25, 830.61, 987.77, 1318.51].forEach((fq, i) => {
     const at = t + i * 0.045;
@@ -263,7 +263,7 @@ export function chime(strength = 1, pitch = 1) {
   // colchón suave que acompaña
   const pad = ac.createGain();
   pad.gain.setValueAtTime(0.0001, t);
-  pad.gain.exponentialRampToValueAtTime(0.05 * strength, t + 0.15);
+  pad.gain.exponentialRampToValueAtTime(0.07 * strength, t + 0.15);
   pad.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
   pad.connect(master!);
   for (const fq of [164.81, 246.94, 329.63, 415.3]) {
@@ -282,13 +282,97 @@ export function chime(strength = 1, pitch = 1) {
   hp.frequency.value = 7000;
   const ng = ac.createGain();
   ng.gain.setValueAtTime(0.0001, t);
-  ng.gain.exponentialRampToValueAtTime(0.12 * strength, t + 0.02);
+  ng.gain.exponentialRampToValueAtTime(0.15 * strength, t + 0.02);
   ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
   src.connect(hp).connect(ng).connect(master!);
   src.start(t, Math.random(), 1.2);
 }
 
-/** Impacto épico de la revelación: golpe grave, platillo largo y un acorde brillante. */
+/**
+ * Revelación del ganador (1° puesto): la misma familia que las campanas del podio, pero
+ * más grande. Golpe grave profundo, un rasgueo de campanas en dos octavas, un brillo de
+ * notas agudas que cae, un colchón cálido y un destello largo. Suena un escalón más
+ * arriba que el 2° (3° → 2° → 1° van subiendo).
+ */
+export function crown(strength = 1) {
+  const ac = audio();
+  if (!ac) return;
+  stopRoll();
+  const t = ac.currentTime + 0.01;
+  const pitch = 1.26; // una tercera mayor sobre el 3° puesto
+  // golpe grave profundo
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(110, t);
+  o.frequency.exponentialRampToValueAtTime(34, t + 1.1);
+  g.gain.setValueAtTime(0.95 * strength, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+  o.connect(g).connect(master!);
+  o.start(t);
+  o.stop(t + 1.6);
+  // rasgueo de campanas (dos octavas)
+  const bell = ac.createGain();
+  bell.gain.value = 0.18 * strength;
+  bell.connect(master!);
+  const ring = (fq: number, at: number, amp: number, len: number) => {
+    [
+      [1, 1, len],
+      [2.76, 0.3, len * 0.45],
+      [5.4, 0.09, len * 0.22],
+    ].forEach(([ratio, a, decay]) => {
+      const p = ac.createOscillator();
+      const pg = ac.createGain();
+      p.type = 'sine';
+      p.frequency.value = fq * ratio;
+      pg.gain.setValueAtTime(0.0001, at);
+      pg.gain.exponentialRampToValueAtTime(a * amp, at + 0.006);
+      pg.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+      p.connect(pg).connect(bell);
+      p.start(at);
+      p.stop(at + decay + 0.05);
+    });
+  };
+  [659.25, 830.61, 987.77, 1318.51, 1661.22, 1975.53].forEach((fq, i) => ring(fq * pitch, t + i * 0.04, 1, 3.6));
+  // brillo: notas agudas que caen como chispas
+  [2637.02, 2489.02, 1975.53, 1661.22, 1318.51].forEach((fq, i) => ring(fq * pitch, t + 0.42 + i * 0.09, 0.45, 0.9));
+  // colchón cálido que se abre y se apaga
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(700, t);
+  lp.frequency.exponentialRampToValueAtTime(2600, t + 0.5);
+  lp.frequency.exponentialRampToValueAtTime(900, t + 4);
+  const pad = ac.createGain();
+  pad.gain.setValueAtTime(0.0001, t);
+  pad.gain.exponentialRampToValueAtTime(0.1 * strength, t + 0.18);
+  pad.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+  lp.connect(pad).connect(master!);
+  for (const [i, fq] of [82.41, 164.81, 246.94, 329.63, 415.3, 493.88].entries()) {
+    const p = ac.createOscillator();
+    p.type = 'triangle';
+    p.frequency.value = fq * pitch;
+    p.detune.value = i % 2 ? 4 : -4;
+    p.connect(lp);
+    p.start(t);
+    p.stop(t + 4.3);
+  }
+  // destello largo
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(ac);
+  src.loop = true;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 6500;
+  const ng = ac.createGain();
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(0.2 * strength, t + 0.02);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+  src.connect(hp).connect(ng).connect(master!);
+  src.start(t);
+  src.stop(t + 2.7);
+}
+
+/** Impacto épico (final de la outro): golpe grave, platillo largo y un acorde brillante. */
 export function impact() {
   const ac = audio();
   if (!ac) return;

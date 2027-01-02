@@ -1,4 +1,5 @@
 import { MEDIA_BUCKET, supabase } from '../lib/supabase';
+import { IMAGE_MAX_SIDE, compressImage } from './imageOptimize';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm'];
@@ -18,11 +19,21 @@ export function validateFile(file: File, kind: 'image' | 'video'): string | null
 /** Sube un archivo al bucket público "media" y devuelve su URL pública. */
 export async function uploadMedia(file: File, folder: 'avatars' | 'thumbnails' | 'videos' | 'organizer'): Promise<string> {
   if (!supabase) throw new Error('Supabase no está configurado.');
-  const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  // Fotos y miniaturas: se achican y se pasan a WebP antes de subir (cada visita las
+  // descarga, y el tráfico del Storage tiene límite en el plan gratuito de Supabase).
+  let body: Blob = file;
+  let ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (folder !== 'videos') {
+    const small = await compressImage(file, IMAGE_MAX_SIDE[folder]).catch(() => null);
+    if (small) {
+      body = small;
+      ext = 'webp';
+    }
+  }
   const path = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, body, {
     cacheControl: '31536000',
-    contentType: file.type,
+    contentType: body.type || file.type,
     upsert: false,
   });
   if (error) throw new Error(`No se pudo subir el archivo: ${error.message}`);

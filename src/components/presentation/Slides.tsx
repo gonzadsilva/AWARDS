@@ -15,7 +15,7 @@ import { KIND_INFO } from '../../lib/categoryKinds';
 import { pad2, type Slide } from '../../lib/presentation';
 import { OUTRO_COMMUNITY, OUTRO_ROLES } from '../../lib/credits';
 import copaUrl from '../../assets/copa.webp';
-import { chime, impact, stopRoll, suspense as suspenseSfx, tick } from '../../lib/presentationSfx';
+import { chime, crown, impact, stopRoll, suspense as suspenseSfx, tick } from '../../lib/presentationSfx';
 import type { Category, EventSettings, Nominee } from '../../lib/types';
 import { fitName, longestWord } from '../../lib/fitText';
 
@@ -1080,7 +1080,7 @@ function FinalStage({
       window.setTimeout(() => {
         setLit(winnerIdx);
         setPhase('reveal');
-        impact();
+        crown();
       }, revealAt),
     );
     return () => {

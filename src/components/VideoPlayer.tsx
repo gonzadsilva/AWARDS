@@ -83,8 +83,6 @@ export default function VideoPlayer({ type, url, thumbnail, title, isDemo, class
     >
       {thumb ? (
         <img src={thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
-      ) : type === 'mp4' ? (
-        <video src={`${url}#t=0.5`} preload="metadata" muted playsInline className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-forest/40 via-abyss to-black">
           <div className="absolute inset-0 bg-grid opacity-40" />

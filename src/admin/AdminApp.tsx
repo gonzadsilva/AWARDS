@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Link, Route, Routes } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Database, Eye, EyeOff, KeyRound, Lock, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Database, Eye, EyeOff, KeyRound, Lock, RotateCcw, ShieldAlert, WifiOff } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import Trophy from '../components/fx/Trophy';
 import BrandLogo, { LOGO_URL } from '../components/BrandLogo';
@@ -163,9 +163,35 @@ function NotAdmin({ email }: { email?: string }) {
   );
 }
 
+/** No se pudo comprobar el rol (corte de conexión, sesión vencida…): no es lo mismo que "no sos admin". */
+function CheckFailed({ detail, onRetry }: { detail: string; onRetry: () => void }) {
+  return (
+    <Frame>
+      <div className="card p-7 text-center">
+        <WifiOff className="mx-auto h-10 w-10 text-amber-300" />
+        <h1 className="mt-4 font-display text-xl font-extrabold uppercase">No se pudo verificar el acceso</h1>
+        <p className="mt-3 text-sm text-snow/60">Hubo un problema al comunicarse con el servidor. Revisá tu conexión e intentá de nuevo.</p>
+        {detail && (
+          <p className="mx-auto mt-3 select-text break-words rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-[10px] leading-relaxed text-snow/50">
+            Detalle: {detail}
+          </p>
+        )}
+        <button className="btn-neon mt-6 w-full" onClick={onRetry}>
+          <RotateCcw className="h-4 w-4" /> Reintentar
+        </button>
+        <button className="btn-subtle mt-2 w-full" onClick={() => void supabase?.auth.signOut()}>
+          <Lock className="h-4 w-4" /> Cerrar sesión
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
 export default function AdminApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [checkError, setCheckError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     document.title = 'Panel · LUKAQUU AWARDS';
@@ -192,17 +218,36 @@ export default function AdminApp() {
       setIsAdmin(null);
       return;
     }
+    const sb = supabase;
     let cancel = false;
     setIsAdmin(null);
-    void supabase.rpc('is_admin').then(({ data, error }) => {
-      if (!cancel) setIsAdmin(!error && data === true);
-    });
+    setCheckError('');
+    // Un error al consultar NO significa "no es admin": se reintenta (renovando la sesión
+    // por si estaba vencida) y, si sigue fallando, se avisa que no se pudo verificar.
+    void (async () => {
+      let last = '';
+      for (let i = 0; i < 3 && !cancel; i++) {
+        if (i > 0) {
+          await new Promise((r) => setTimeout(r, 1200 * i));
+          await sb.auth.refreshSession().catch(() => undefined);
+        }
+        const { data, error } = await sb.rpc('is_admin');
+        if (cancel) return;
+        if (!error) {
+          setIsAdmin(data === true);
+          return;
+        }
+        last = [error.code, error.message].filter(Boolean).join(' · ').slice(0, 200) || 'sin respuesta';
+      }
+      if (!cancel) setCheckError(last);
+    })();
     return () => {
       cancel = true;
     };
-  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [session?.user.id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isSupabaseConfigured) return <SetupRequired />;
+  if (session && isAdmin === null && checkError) return <CheckFailed detail={checkError} onRetry={() => setAttempt((a) => a + 1)} />;
   if (session === undefined || (session && isAdmin === null))
     return (
       <div className="grid min-h-dvh place-items-center">
